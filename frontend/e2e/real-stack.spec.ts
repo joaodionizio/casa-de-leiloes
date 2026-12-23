@@ -6,7 +6,7 @@
 // Exemplo (veja o README, "Testes de navegador"):
 //   E2E_REAL_BASE_URL=http://localhost:8765 npm run test:e2e -- real-stack
 import { expect, test } from '@playwright/test'
-import { realStackTarget } from './support/realStackTarget.ts'
+import { realStackTarget } from '../src/realStackTarget.ts'
 
 const base = realStackTarget(process.env.E2E_REAL_BASE_URL)
 const UNKNOWN = '00000000-0000-4000-8000-0000000009ff'

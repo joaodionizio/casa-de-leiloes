@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { realStackTarget } from '../e2e/support/realStackTarget.ts'
+import { realStackTarget } from './realStackTarget.ts'
 
 test('real-stack is opt-in and canonicalizes its two supported local origins', () => {
   assert.equal(realStackTarget(undefined), '')

@@ -8,7 +8,7 @@
 //   npx playwright install chromium
 
 import { defineConfig, devices } from '@playwright/test'
-import { realStackTarget } from './e2e/support/realStackTarget.ts'
+import { realStackTarget } from './src/realStackTarget.ts'
 
 const PORT = 4173
 const realBase = realStackTarget(process.env.E2E_REAL_BASE_URL)
