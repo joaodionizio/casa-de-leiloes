@@ -1,0 +1,41 @@
+"""Launch a fresh, loopback-only real-stack server for Playwright."""
+
+import os
+import secrets
+from pathlib import Path
+
+import uvicorn
+from sqlalchemy.exc import SQLAlchemyError
+
+from tests.db_guard import (
+    UnsafeTestDatabaseError,
+    configure_test_environment,
+    reset_test_database,
+)
+
+
+def main() -> None:
+    try:
+        test_url = configure_test_environment()
+        # No production configuration is needed for Alembic or the seed.
+        os.environ.update(
+            APP_ORIGIN="http://127.0.0.1:8765",
+            SPA_DIST_DIR=str(Path(__file__).resolve().parents[2] / "frontend/dist"),
+            JWT_SECRET=secrets.token_urlsafe(48),
+            AUDIT_HMAC_SECRET=secrets.token_urlsafe(48),
+            PSEUDONYM_SECRET=secrets.token_urlsafe(48),
+        )
+        reset_test_database(test_url)
+        from app.seed import main as seed
+
+        seed()
+    except UnsafeTestDatabaseError as error:
+        raise SystemExit(str(error)) from None
+    except SQLAlchemyError:
+        raise SystemExit("Cannot prepare the isolated real-stack database.") from None
+
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8765)
+
+
+if __name__ == "__main__":
+    main()

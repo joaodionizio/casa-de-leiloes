@@ -1,13 +1,14 @@
 // Pilha real (opcional): FastAPI servindo o build, com banco de teste e seed. Só roda
-// quando `E2E_REAL_BASE_URL` aponta para uma instância assim; sem ela, o arquivo inteiro
+// quando `E2E_REAL_BASE_URL` habilita o servidor local gerenciado; sem ela, o arquivo inteiro
 // é ignorado e o resto da suíte segue simulado. Prova o que a simulação não pode: que
 // `/api/*` nunca cai no fallback da SPA e que as rotas públicas reais respondem JSON.
 //
 // Exemplo (veja o README, "Testes de navegador"):
-//   E2E_REAL_BASE_URL=http://localhost:8000 npm run test:e2e -- real-stack
+//   E2E_REAL_BASE_URL=http://localhost:8765 npm run test:e2e -- real-stack
 import { expect, test } from '@playwright/test'
+import { realStackTarget } from './support/realStackTarget.ts'
 
-const base = process.env.E2E_REAL_BASE_URL ?? ''
+const base = realStackTarget(process.env.E2E_REAL_BASE_URL)
 const UNKNOWN = '00000000-0000-4000-8000-0000000009ff'
 
 test.describe('pilha real (FastAPI + build + PostgreSQL)', () => {

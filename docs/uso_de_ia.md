@@ -234,3 +234,14 @@ apresentação; o hook cuida de leituras, gerações, envio e recuperação de e
 A aceitação continua condicionada ao mesmo CI, incluindo a regressão E2E
 no Chromium e as transações com PostgreSQL real. Esta alteração não significa
 merge nem deploy de produção.
+
+## ÁTRIO 2.0 — estabilização da baseline (23/12/2026)
+
+Autorizei usar o ChatGPT na entrega 0.5.1 para restringir o destino dos testes,
+separar a configuração de teste da configuração real e preparar a pilha
+real-stack exclusivamente local. A revisão considera as URLs, o ambiente
+libpq, a confirmação no servidor antes de operações destrutivas e as migrations
+programáticas. Não autorizei alteração de domínio, contratos, produção ou
+deploy. A execução completa com PostgreSQL e navegador continua condicionada
+à disponibilidade de infraestrutura local; a criação da branch e o commit
+dependem de acesso de escrita aos metadados Git.

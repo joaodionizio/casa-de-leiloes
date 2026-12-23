@@ -276,22 +276,28 @@ O Playwright padrão intercepta a API e usa `vite preview` em 4173: **não subst
 integração com PostgreSQL nem comprova a stack publicada**. Os sete cenários
 real-stack ficam skipped sem `E2E_REAL_BASE_URL`.
 
-Para o opt-in, com PostgreSQL ativo e ambiente local acima, prepare o banco de
-teste e mantenha o servidor em um terminal dedicado:
-
-```bash
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head )
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" uv run python -m app.seed )
-( cd frontend && npm run build )
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" APP_ORIGIN=http://localhost:8765 \
-  SPA_DIST_DIR=../frontend/dist uv run uvicorn app.main:app --port 8765 )
-```
-
-Em outro terminal:
+Para o opt-in, com PostgreSQL ativo e as duas URLs locais explicitamente
+exportadas conforme acima:
 
 ```bash
 ( cd frontend && E2E_REAL_BASE_URL=http://localhost:8765 npm run test:e2e -- real-stack )
 ```
+
+O Playwright inicia sua própria instância em `127.0.0.1:8765` (não reutiliza
+servidores existentes). O launcher valida as URLs antes de conectar, recria o
+schema do banco de teste, aplica migrations, gera segredos exclusivos da sessão
+e executa o seed. Não aponte o opt-in para outra URL nem execute simultaneamente
+pytest ou outra sessão real-stack no mesmo banco. URLs remotas são recusadas.
+
+**Isolamento dos testes:** pytest exige as duas URLs explicitamente no
+ambiente, sem fallback para `.env`. Somente os nomes `casa_de_leiloes_dev`
+e `casa_de_leiloes_test`, hosts loopback (IPv4/IPv6) ou o endereço privado
+validado do serviço Compose `postgres` dentro de um contêiner, credenciais
+explícitas e URLs PostgreSQL
+sem parâmetros de consulta são aceitos. Remova variáveis libpq `PG*` antes
+de testar. O banco padrão da aplicação durante pytest é redirecionado ao banco
+descartável validado; o gate `verify.sh` fixa as URLs locais do Compose,
+independentemente das URLs exportadas previamente.
 
 **Evidência final registrada:** 2.446 testes backend, 206 Node e 355 Playwright
 aprovados no gate com E2E; sete real-stack aprovados separadamente, sem contá-los
