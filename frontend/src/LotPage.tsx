@@ -7,6 +7,7 @@ import LotPageFallback from './LotPageFallback'
 import BidHistory from './BidHistory'
 import CountdownTimer from './CountdownTimer'
 import { bidPosition, endedLastBid } from './bidPosition'
+import { classifyBidderSettlement } from './bidderSettlement'
 import { documentTitle } from './brand'
 import { endsAtKey } from './countdown'
 import LotBidPanel, { type Viewer } from './LotBidPanel'
@@ -93,8 +94,8 @@ function LotPage({
   const recovery = viewer === 'bidder' && unresolvedBid && !submitting && (
     <div className="bid-notice bid-notice-uncertain" role="status">
       <p>Há um envio de lance sem confirmação. Consulte o resultado antes de fazer outro lance.</p>
-      <button type="button" onClick={() => handleRecover()}>Consultar lance</button>{' '}
-      <button type="button" onClick={() => handleRecover(true)}>Reenviar a mesma tentativa</button>
+      <button type="button" className="button button-secondary" onClick={() => handleRecover()}>Consultar lance</button>{' '}
+      <button type="button" className="button button-secondary" onClick={() => handleRecover(true)}>Reenviar a mesma tentativa</button>
     </div>
   )
   if (cancelled) {
@@ -112,6 +113,9 @@ function LotPage({
   const paired = roomRound === mineRound && mineFreshness === 'confirmed'
   const position = bidPosition(roomData, mineData, overlay, paired)
   const lastOwnBidCents = endedLastBid(roomData, mineData, paired)
+  const personalResult = viewer === 'bidder' && roomData !== null
+    ? classifyBidderSettlement(roomData, mineData?.bidder_alias ?? null, mineData?.my_bid_count ?? null, paired)
+    : null
   const participationUnavailable =
     mineFreshness === 'stale' ||
     mine.status === 'failed' ||
@@ -146,19 +150,11 @@ function LotPage({
         </a>
       </p>
       <p><AppLink to={`/lots/${lotId}/audit`}>Consultar auditoria pública</AppLink></p>
-      {roomData?.settlement?.outcome === 'sold' && <p><AppLink to={`/lots/${lotId}/receipt`}>Ver comprovante de arremate</AppLink></p>}
+      {roomData?.settlement?.outcome === 'sold' && personalResult !== 'won' && <p><AppLink to={`/lots/${lotId}/receipt`}>Ver comprovante de arremate</AppLink></p>}
       {recovery}
       <div className="lot-page-grid">
-        {roomStatus}
-        <div className="lot-page-art">
-          <ArtworkImage
-            key={lot.image_url}
-            src={lot.image_url}
-            alt={lot.title ?? 'Obra sem título'}
-            variant="large"
-          />
-        </div>
         <div className="lot-page-info">
+          {roomStatus}
           <h1 id="lot-title" ref={headingRef} tabIndex={-1} className="lot-page-title">
             {lot.title !== null ? title : <span className="untitled">{title}</span>}
           </h1>
@@ -220,18 +216,28 @@ function LotPage({
             />
           )}
         </div>
+        <div className="lot-page-gallery">
+          <div className="lot-page-art">
+            <ArtworkImage
+              key={lot.image_url}
+              src={lot.image_url}
+              alt={lot.title ?? 'Obra sem título'}
+              variant="large"
+            />
+          </div>
+          {roomData !== null && (
+            <BidHistory
+              bids={roomData.bids}
+              bidCount={roomData.bid_count}
+              myAlias={mineData?.bidder_alias ?? null}
+              updating={sync === 'syncing' && overlay}
+              outdated={publicStale}
+            />
+          )}
+        </div>
       </div>
 
       {storageWarning}
-      {roomData !== null && (
-        <BidHistory
-          bids={roomData.bids}
-          bidCount={roomData.bid_count}
-          myAlias={mineData?.bidder_alias ?? null}
-          updating={sync === 'syncing' && overlay}
-          outdated={publicStale}
-        />
-      )}
 
       <LotArtworkDetails lot={lot} endsAt={roomData?.ends_at ?? null} />
     </article>

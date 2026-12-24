@@ -39,11 +39,11 @@ function SiteHeader({
         <AppLink
           to="/"
           className="site-brand"
-          aria-label={`${PRODUCT_NAME} — ${PRODUCT_TAGLINE} — ir para a vitrine`}
+          aria-label={`${PRODUCT_NAME} ${PRODUCT_TAGLINE} — ir para a vitrine`}
         >
           <AtrioMark />
           <span className="site-brand-text">
-            <span className="site-brand-name">{PRODUCT_NAME}</span>
+            <span className="site-brand-name">{PRODUCT_NAME}</span>{' '}
             <span className="site-brand-tagline">{PRODUCT_TAGLINE}</span>
           </span>
         </AppLink>

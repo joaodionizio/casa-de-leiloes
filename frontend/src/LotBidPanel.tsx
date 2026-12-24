@@ -85,6 +85,37 @@ function LotBidPanel(props: LotBidPanelProps) {
     <section className="bid-panel" aria-labelledby="bid-panel-title">
       <h2 id="bid-panel-title">Sala do lote</h2>
 
+      <div className="room-refresh">
+        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
+        {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
+          ? '● Sala conectada — atualizações ao vivo'
+          : props.connection === 'connecting'
+            ? 'Conectando à sala…'
+            : props.connection === 'reconnecting'
+              ? 'Reconectando à sala…'
+              : props.networkOffline
+                ? 'Sem conexão com a rede'
+                : 'Sem atualizações ao vivo. Estado desatualizado; use Atualizar sala.'}</p>}
+        {props.manualFresh && props.connection !== 'connected' && props.connection !== 'terminal' && (
+          <p className="muted">Dados atualizados por leitura manual; atualizações ao vivo ainda indisponíveis.</p>
+        )}
+        {props.syncFailed && (
+          <p role="alert" className="form-error">
+            Não foi possível atualizar a sala. Os dados abaixo são os últimos recebidos e podem
+            estar desatualizados; tente novamente.
+          </p>
+        )}
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={props.onRefresh}
+          disabled={props.submitting}
+          aria-busy={props.refreshing}
+        >
+          {props.refreshing ? 'Atualizando…' : 'Atualizar sala'}
+        </button>
+      </div>
+
       {room.phase === 'scheduled' && (
         <p className="room-phase-note">Os lances abrem em {formatDateTime(props.startsAt)}</p>
       )}
@@ -227,36 +258,7 @@ function LotBidPanel(props: LotBidPanelProps) {
         )}
       </div>
 
-      <div className="room-refresh">
-        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
-        {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
-          ? '● Sala conectada — atualizações ao vivo'
-          : props.connection === 'connecting'
-            ? 'Conectando à sala…'
-            : props.connection === 'reconnecting'
-              ? 'Reconectando à sala…'
-              : props.networkOffline
-                ? 'Sem conexão com a rede'
-                : 'Sem atualizações ao vivo. Estado desatualizado; use Atualizar sala.'}</p>}
-        {props.manualFresh && props.connection !== 'connected' && props.connection !== 'terminal' && (
-          <p className="muted">Dados atualizados por leitura manual; atualizações ao vivo ainda indisponíveis.</p>
-        )}
-        {props.syncFailed && (
-          <p role="alert" className="form-error">
-            Não foi possível atualizar a sala. Os dados abaixo são os últimos recebidos e podem
-            estar desatualizados; tente novamente.
-          </p>
-        )}
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={props.onRefresh}
-          disabled={props.submitting}
-          aria-busy={props.refreshing}
-        >
-          {props.refreshing ? 'Atualizando…' : 'Atualizar sala'}
-        </button>
-      </div>
+
     </section>
   )
 }
