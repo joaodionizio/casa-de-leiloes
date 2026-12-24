@@ -223,7 +223,7 @@ Em dois terminais, com o ambiente exportado:
 
 ```bash
 # Terminal 1
-( cd backend && uv run uvicorn app.main:app --port 8000 )
+( cd backend && uv run uvicorn app.main:app --port 8000 --no-proxy-headers )
 ```
 
 ```bash
@@ -243,7 +243,7 @@ Pare o backend anterior e sirva o build pelo FastAPI:
 ```bash
 ( cd frontend && npm run build )
 ( cd backend && APP_ORIGIN=http://localhost:8000 SPA_DIST_DIR=../frontend/dist \
-  uv run uvicorn app.main:app --port 8000 )
+  uv run uvicorn app.main:app --port 8000 --no-proxy-headers )
 ```
 
 Abra <http://localhost:8000>. `SPA_DIST_DIR` relativo é resolvido a partir de
