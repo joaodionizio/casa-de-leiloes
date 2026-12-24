@@ -8,7 +8,18 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from fastapi import HTTPException, Request
-from sqlalchemy import BigInteger, DateTime, Integer, String, case, delete, func, select
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Index,
+    Integer,
+    String,
+    case,
+    delete,
+    func,
+    select,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Mapped, Session, mapped_column
@@ -18,6 +29,10 @@ from app.db import Base
 
 class RequestLimit(Base):
     __tablename__ = "request_limits"
+    __table_args__ = (
+        CheckConstraint("hits > 0", name="positive_hits"),
+        Index("ix_request_limits_expiry", "expires_at"),
+    )
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     window_start: Mapped[int] = mapped_column(BigInteger)

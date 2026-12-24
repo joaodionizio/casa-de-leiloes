@@ -168,7 +168,7 @@ def clean_users(db_engine: Engine, test_database_url: str) -> None:
         )
         connection.execute(
             text(
-                "TRUNCATE deposit_operations, auth_sessions, receipts, "
+                "TRUNCATE bid_operations, deposit_operations, auth_sessions, receipts, "
                 "lot_settlements, "
                 "bids, wallets, lots, users"
             )
@@ -183,7 +183,9 @@ def clean_lots(db_engine: Engine, test_database_url: str) -> None:
         assert_connection_is_test_database(
             connection, make_url(test_database_url).database or ""
         )
-        connection.execute(text("TRUNCATE receipts, lot_settlements, bids, lots"))
+        connection.execute(
+            text("TRUNCATE bid_operations, receipts, lot_settlements, bids, lots")
+        )
 
 
 @pytest.fixture(autouse=True)

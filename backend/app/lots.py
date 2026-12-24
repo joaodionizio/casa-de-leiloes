@@ -39,6 +39,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Select,
     String,
     Text,
@@ -163,6 +164,12 @@ class Lot(Base):
 
     __tablename__ = "lots"
     __table_args__ = (
+        Index(
+            "ix_lots_pending_end",
+            "ends_at",
+            "id",
+            postgresql_where=text("cancelled_at IS NULL"),
+        ),
         CheckConstraint(
             f"starting_bid_cents > 0 AND starting_bid_cents <= {MAX_CENTS}",
             name="starting_bid_range",
@@ -201,6 +208,10 @@ class Lot(Base):
             name="empty_lot_is_genesis",
         ),
         CheckConstraint("anchor_hmac ~ '^[0-9a-f]{64}$'", name="anchor_hmac_format"),
+        CheckConstraint(
+            "anchor_key_id IS NULL OR anchor_key_id ~ '^[a-z][a-z0-9_-]{0,31}$'",
+            name="anchor_key_id_format",
+        ),
     )
 
     # Sem default no banco para `id` e `created_at`: a aplicação os fornece (o

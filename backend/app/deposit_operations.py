@@ -3,16 +3,29 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, func, select
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db import Base
+from app.money import MAX_CENTS
 from app.wallet import DepositRefusal, Wallet, deposit
 
 
 class DepositOperation(Base):
     __tablename__ = "deposit_operations"
+    __table_args__ = (
+        CheckConstraint(
+            f"amount_cents > 0 AND amount_cents <= {MAX_CENTS}", name="amount_range"
+        ),
+        CheckConstraint(
+            "(total_cents IS NULL AND committed_cents IS NULL) OR "
+            "(total_cents IS NOT NULL AND committed_cents IS NOT NULL "
+            f"AND total_cents <= {MAX_CENTS} AND committed_cents >= 0 "
+            "AND total_cents >= committed_cents)",
+            name="result_range",
+        ),
+    )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True

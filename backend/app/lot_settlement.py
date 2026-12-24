@@ -15,9 +15,11 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Text,
     UniqueConstraint,
     select,
+    text,
 )
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -39,6 +41,12 @@ from app.wallet import lock_wallet
 class LotSettlement(Base):
     __tablename__ = "lot_settlements"
     __table_args__ = (
+        Index(
+            "ix_settlements_winner_lot",
+            "winner_user_id",
+            "lot_id",
+            postgresql_where=text("outcome = 'sold'"),
+        ),
         UniqueConstraint("lot_id"),
         UniqueConstraint("id", "lot_id", name="uq_lot_settlements_id_lot_id"),
         ForeignKeyConstraint(

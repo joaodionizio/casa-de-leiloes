@@ -36,6 +36,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     SmallInteger,
     String,
     Text,
@@ -90,6 +91,7 @@ class Bid(Base):
 
     __tablename__ = "bids"
     __table_args__ = (
+        Index("ix_bids_bidder_lot", "bidder_id", "lot_id"),
         UniqueConstraint(
             "lot_id", "previous_hash", name="uq_bids_lot_id_previous_hash"
         ),
@@ -105,6 +107,10 @@ class Bid(Base):
         ),
         CheckConstraint("current_hash ~ '^[0-9a-f]{64}$'", name="current_hash_format"),
         CheckConstraint("canonical_version IN (1, 2)", name="canonical_version"),
+        CheckConstraint(
+            "audit_key_id IS NULL OR audit_key_id ~ '^[a-z][a-z0-9_-]{0,31}$'",
+            name="audit_key_id_format",
+        ),
     )
 
     lot_id: Mapped[uuid.UUID] = mapped_column(

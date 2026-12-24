@@ -421,7 +421,9 @@ def drop_checks(
             with db_engine.begin() as connection:
                 assert_connection_is_test_database(connection, database)
                 connection.execute(
-                    text("TRUNCATE receipts, lot_settlements, bids, lots")
+                    text(
+                        "TRUNCATE bid_operations, receipts, lot_settlements, bids, lots"
+                    )
                 )
                 present = read_checks(connection, list(captured))
                 for definition in captured.values():
