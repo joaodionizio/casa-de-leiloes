@@ -1,41 +1,16 @@
-import { apiFetch, readJson } from './http.ts'
+import type { components } from '../generated/openapi.js'
+import { apiFetch, readJson, type ApiError } from './http.ts'
 // Contrato HTTP da sala do lote (Story 3.5). O servidor decide fase, mínimo e aceite:
 // este módulo só lê, valida o formato e classifica respostas. Os textos nascem do
 // status e do `code`, nunca do `message`. Sem retry: um lance nunca é reenviado
 // automaticamente. Arquivo sem DOM, para o `node --test`.
 
 import { isWalletResponse } from './wallet.ts'
-import type { WalletResponse } from './wallet.ts'
 
-export type RoomPhase = 'scheduled' | 'live' | 'ended'
-
-export interface BidItem {
-  sequence: number
-  bidder_alias: string
-  amount_cents: number
-  placed_at: string
-}
-
-export interface BidRoom {
-  as_of: string
-  phase: RoomPhase
-  ends_at: string
-  current_bid_cents: number | null
-  minimum_next_bid_cents: number | null
-  bid_count: number
-  bids: BidItem[]
-  settlement_status: 'pending' | 'settled'
-  settlement: PublicSettlement | null
-}
-
-export interface PublicSettlement {
-  outcome: 'sold' | 'unsold'
-  winner_alias: string | null
-  final_amount_cents: number | null
-  bid_count: number
-  final_hash: string
-  settled_at: string
-}
+export type RoomPhase = components['schemas']['LotPhase']
+export type BidItem = components['schemas']['AcceptedBidResponse']
+export type BidRoom = components['schemas']['PublicBidRoomResponse']
+export type PublicSettlement = components['schemas']['PublicSettlement']
 
 export function publicSettlement(value: PublicSettlement): PublicSettlement {
   return { outcome: value.outcome, winner_alias: value.winner_alias,
@@ -43,21 +18,8 @@ export function publicSettlement(value: PublicSettlement): PublicSettlement {
     final_hash: value.final_hash, settled_at: value.settled_at }
 }
 
-export interface MyBids {
-  bidder_alias: string
-  my_bid_count: number
-  last_bid_cents: number | null
-}
-
-export interface PlacedBidResponse {
-  bid: BidItem
-  lot: {
-    current_bid_cents: number
-    ends_at: string
-    anti_sniping_applied: boolean
-  }
-  wallet: WalletResponse
-}
+export type MyBids = components['schemas']['MyLotBidsResponse']
+export type PlacedBidResponse = components['schemas']['PlaceBidResponse']
 
 export type ReadFailure = 'unauthorized' | 'forbidden' | 'not_found' | 'server'
 
@@ -181,7 +143,7 @@ export function isPlacedBidResponse(value: unknown): value is PlacedBidResponse 
   )
 }
 
-function errorCode(value: unknown): string | null {
+function errorCode(value: unknown): ApiError['code'] | null {
   if (!isRecord(value)) return null
   return typeof value.code === 'string' ? value.code : null
 }
@@ -254,10 +216,11 @@ export function classifyBidResponse(status: number, body: unknown): BidResult {
 export async function placeBid(lotId: string, amountCents: number): Promise<BidResult> {
   let response: Response
   try {
+    const request: components['schemas']['PlaceBidRequest'] = { amount_cents: amountCents }
     response = await apiFetch(`/api/lots/${encodeURIComponent(lotId)}/bids`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount_cents: amountCents }),
+      body: JSON.stringify(request),
     })
   } catch {
     return { ok: false, failure: 'ambiguous' }

@@ -1,16 +1,7 @@
+import type { components } from '../generated/openapi.js'
 import { apiFetch, readJson } from './http.ts'
-export interface Receipt {
-  lot_id: string
-  title: string | null
-  artist_display: string | null
-  image_url: string
-  winner_alias: string
-  winning_bid_sequence: number
-  final_amount_cents: number
-  settled_at: string
-  bid_count: number
-  final_hash: string
-}
+export type Receipt = components['schemas']['PublicReceipt']
+
 export type ReceiptResult = { ok: true; data: Receipt } | { ok: false; failure: 'not_found' | 'conflict' | 'server' }
 
 export function isReceipt(value: unknown, lotId: string): value is Receipt {

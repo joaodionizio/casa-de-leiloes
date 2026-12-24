@@ -1,60 +1,23 @@
-import { apiFetch, readJson } from './http.ts'
+import type { components } from '../generated/openapi.js'
+import { apiFetch, readJson, type ApiError } from './http.ts'
 // Contrato HTTP dos lotes (Story 2.4). O servidor é a única fonte do snapshot da
 // obra: o corpo do POST leva só `external_id` e os termos. Os textos exibidos
 // nascem do status, do `code` e do `details.type`, nunca do `message`.
 
-export interface LotResponse {
-  id: string
-  external_id: number
-  title: string | null
-  artist_display: string | null
-  date_display: string | null
-  medium_display: string | null
-  dimensions: string | null
-  department_title: string | null
-  artwork_type_title: string | null
-  credit_line: string | null
-  source_url: string
-  image_id: string
-  image_url: string
-  starting_bid_cents: number
-  min_increment_cents: number
-  starts_at: string
-  ends_at: string
-  created_at: string
-}
+export type LotResponse = components['schemas']['LotResponse']
 
 // Item da lista do leiloeiro (Story 3.6, D7): o `LotResponse` mais o cancelamento, a
 // contagem persistida (dica de UX, não autenticada) e a fase temporal que o servidor
 // calculou com o `as_of`. O 201 da criação continua devolvendo `LotResponse`.
-export type MyLotPhase = 'scheduled' | 'live' | 'ended'
-
+export type MyLotPhase = components['schemas']['LotPhase']
 export type PrivateLotSettlementSummary =
   | { outcome: 'sold'; winner_alias: string; final_amount_cents: number; bid_count: number; settled_at: string }
   | { outcome: 'unsold'; winner_alias: null; final_amount_cents: null; bid_count: 0; settled_at: string }
-
-export interface MyLotResponse extends LotResponse {
-  cancelled_at: string | null
-  bid_count: number
-  phase: MyLotPhase
-  settlement_status: 'pending' | 'settled'
+export type MyLotResponse = Omit<components['schemas']['MyLotResponse'], 'settlement'> & {
   settlement: PrivateLotSettlementSummary | null
 }
-
-export interface MyLotsBody {
-  as_of: string
-  items: MyLotResponse[]
-  total_received_cents: number
-}
-
-export interface CreateLotRequest {
-  external_id: number
-  starting_bid_cents: number
-  min_increment_cents: number
-  // null = "assim que eu publicar": o servidor usa a hora do banco.
-  starts_at: string | null
-  ends_at: string
-}
+export type MyLotsBody = Omit<components['schemas']['MyLotsResponse'], 'items'> & { items: MyLotResponse[] }
+export type CreateLotRequest = components['schemas']['CreateLotRequest'] & { starts_at: string | null }
 
 export type LotField =
   | 'starting_bid_cents'
@@ -197,7 +160,7 @@ export function isMyLotsBody(value: unknown): value is MyLotsBody {
     Array.isArray(body.items) && body.items.every(isMyLot)
 }
 
-function errorCode(value: unknown): string | null {
+function errorCode(value: unknown): ApiError['code'] | null {
   if (typeof value !== 'object' || value === null) return null
   const code = (value as { code?: unknown }).code
   return typeof code === 'string' ? code : null

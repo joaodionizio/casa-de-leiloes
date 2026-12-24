@@ -1,18 +1,12 @@
-import { apiFetch, readJson } from './http.ts'
+import type { components } from '../generated/openapi.js'
+import { apiFetch, readJson, type ApiError } from './http.ts'
 // Contrato HTTP da carteira (Story 3.1). O servidor é a única fonte dos saldos: este
 // módulo só lê e classifica respostas. Os textos exibidos nascem do status e do `code`,
 // nunca do `message`. Sem retry: um depósito nunca é reenviado automaticamente (P8).
 // Arquivo sem DOM, para o `node --test`.
 
-export interface WalletResponse {
-  total_balance_cents: number
-  committed_balance_cents: number
-  available_balance_cents: number
-}
-
-export interface DepositRequest {
-  amount_cents: number
-}
+export type WalletResponse = components['schemas']['WalletResponse']
+export type DepositRequest = components['schemas']['DepositRequest']
 
 export type WalletReadFailure = 'unauthorized' | 'forbidden' | 'server'
 
@@ -58,7 +52,7 @@ export function isWalletResponse(value: unknown): value is WalletResponse {
   return committed <= total && available === total - committed
 }
 
-function errorCode(value: unknown): string | null {
+function errorCode(value: unknown): ApiError['code'] | null {
   if (typeof value !== 'object' || value === null) return null
   const code = (value as { code?: unknown }).code
   return typeof code === 'string' ? code : null

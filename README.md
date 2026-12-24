@@ -356,3 +356,24 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 - [Onde e como usei IA](docs/uso_de_ia.md).
 - [Fechamento e trilha de validação final](docs/FECHAMENTO-EPICO-6.md).
 - [Planejamento, specs, stories e reviews](_bmad-output/).
+
+## Contratos HTTP e tipos TypeScript
+
+Os modelos Pydantic e as rotas FastAPI são a fonte de verdade do OpenAPI HTTP.
+O documento versionado fica em `contracts/openapi.json` e as declarações em
+`frontend/src/generated/openapi.d.ts`. Os clientes continuam usando `apiFetch`
+e validando respostas desconhecidas em runtime. Os tipos gerados não validam JSON.
+
+Na raiz, instale as dependências isoladas com `npm ci --prefix tools/openapi` e
+as do backend com `uv sync --frozen --directory backend`. Gere os arquivos com
+`uv run --directory backend python ../scripts/openapi-contracts.py`. Para
+verificar sem escrever, acrescente `--check`. A verificação de repetibilidade
+e detecção de arquivos desatualizados roda com
+`uv run --directory backend python ../scripts/test-openapi-contracts.py`.
+
+Após alterar uma API, regenere os arquivos, revise o diff e execute o typecheck
+e os testes dos clientes. A CI verifica os dois artefatos e audita a árvore do
+gerador. A geração instancia a aplicação sem iniciar o lifespan ou conectar ao
+PostgreSQL. O gerador openapi-typescript 7.13.0 usa TypeScript 5.9.3 em
+`tools/openapi` por causa do peer declarado. O frontend permanece em
+TypeScript 6. O processo cobre HTTP e não descreve mensagens WebSocket.

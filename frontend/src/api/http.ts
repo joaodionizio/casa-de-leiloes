@@ -1,3 +1,7 @@
+import type { components } from '../generated/openapi.js'
+
+export type ApiError = components['schemas']['ErrorResponse']
+
 // All application requests use one transport policy: same-origin cookies,
 // caller-provided cancellation/cache/headers, and no automatic retry.
 // Endpoint clients keep ownership of response parsing and error classification.
