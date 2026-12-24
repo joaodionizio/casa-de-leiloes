@@ -267,3 +267,19 @@ a:not([class]) { text-underline-offset: .2em; }
     padding: .75rem;
   }
 }
+.wallet-feedback:has(.wallet-notice-uncertain),
+.wallet-feedback:has(.catalog-failure),
+.wallet-feedback:has(.wallet-notice-error) {
+  padding: 1rem;
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-surface-subtle);
+}
+.wallet-feedback .catalog-failure { margin-top: .75rem; }
+.wallet-feedback .wallet-notice:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wallet-feedback:has(.wallet-notice-error) { border-inline-start-color: var(--color-danger); }

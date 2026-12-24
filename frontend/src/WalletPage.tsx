@@ -258,17 +258,6 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
           {depositStorageBlocked(owner) && (
             <p role="alert" className="form-error">O armazenamento de recuperação está indisponível ou inválido. Não é seguro iniciar um depósito. Verifique o armazenamento do navegador.</p>
           )}
-          {savedIntentOf(owner) && !pending && (
-            <div className="catalog-failure">
-              <p role="status">Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</p>
-              <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile()}>
-                Verificar depósito
-              </button>
-              <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
-                Reenviar com a mesma chave
-              </button>
-            </div>
-          )}
           <form
             className="wallet-deposit"
             aria-labelledby="wallet-deposit-title"
@@ -278,6 +267,40 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
           >
             <h2 id="wallet-deposit-title">Depósito simulado</h2>
             <p className="muted wallet-deposit-note">Valor fictício, sem dinheiro real.</p>
+            <div className="wallet-feedback">
+              {errorNotice !== null && (
+                <p className="wallet-notice wallet-notice-error" role="alert">
+                  <span aria-hidden="true">{NOTICE_SYMBOL.error}</span>
+                  {errorNotice.text}
+                </p>
+              )}
+              <p
+                className={
+                  statusNotice === null
+                    ? 'wallet-notice'
+                    : `wallet-notice wallet-notice-${statusNotice.kind}`
+                }
+                role="status"
+              >
+                {statusNotice !== null && (
+                  <>
+                    <span aria-hidden="true">{NOTICE_SYMBOL[statusNotice.kind]}</span>
+                    {statusNotice.text}
+                  </>
+                )}
+              </p>
+              {savedIntentOf(owner) && !pending && (
+                <div className="catalog-failure">
+                  <p>Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</p>
+                  <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile()}>
+                    Verificar depósito
+                  </button>
+                  <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
+                    Reenviar com a mesma chave
+                  </button>
+                </div>
+              )}
+            </div>
             <MoneyField
               id="deposit-amount"
               label="Valor do depósito"
@@ -290,27 +313,6 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
             <button type="submit" className="button button-primary" disabled={pending || depositStorageBlocked(owner) || savedIntentOf(owner) !== null}>
               {pending ? 'Depositando…' : 'Depositar'}
             </button>
-            {errorNotice !== null && (
-              <p className="wallet-notice wallet-notice-error" role="alert">
-                <span aria-hidden="true">{NOTICE_SYMBOL.error}</span>
-                {errorNotice.text}
-              </p>
-            )}
-            <p
-              className={
-                statusNotice === null
-                  ? 'wallet-notice'
-                  : `wallet-notice wallet-notice-${statusNotice.kind}`
-              }
-              role="status"
-            >
-              {statusNotice !== null && (
-                <>
-                  <span aria-hidden="true">{NOTICE_SYMBOL[statusNotice.kind]}</span>
-                  {statusNotice.text}
-                </>
-              )}
-            </p>
           </form>
         </>
       )}
