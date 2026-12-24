@@ -116,7 +116,9 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
         }
         setNotice({
           kind: 'uncertain',
-          text: 'Não foi possível confirmar o depósito. Verifique a operação pela chave antes de continuar.',
+          text: reread.ok
+            ? 'Não foi possível confirmar o depósito. Verifique a operação pela chave antes de continuar.'
+            : 'Não foi possível confirmar se o depósito foi feito. Verifique a operação pela chave antes de continuar.',
         })
         return
       }

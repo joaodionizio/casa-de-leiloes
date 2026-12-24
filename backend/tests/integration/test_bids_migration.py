@@ -417,7 +417,7 @@ def test_a_user_that_leads_a_lot_cannot_be_deleted(
         ({"previous_hash": "a" * 63}, "ck_bids_previous_hash_format"),
         ({"current_hash": "z" * 64}, "ck_bids_current_hash_format"),
         ({"current_hash": "a" * 65}, "ck_bids_current_hash_format"),
-        ({"canonical_version": 2}, "ck_bids_canonical_version"),
+        ({"canonical_version": 3}, "ck_bids_canonical_version"),
         ({"canonical_version": 0}, "ck_bids_canonical_version"),
     ],
 )

@@ -129,6 +129,8 @@ def test_messages_are_the_fixed_portuguese_catalog() -> None:
         "balance_limit_exceeded": (
             "O depósito ultrapassaria o limite de saldo da carteira."
         ),
+        "invalid_idempotency_key": "A chave de idempotência é inválida.",
+        "idempotency_conflict": "Esta chave já foi usada com outro valor.",
         # Story 3.4: recusas de negócio do lance (códigos de `BidRefusal`) e o
         # conflito de integridade, emitidos só pelo `POST /api/lots/{id}/bids`.
         "lot_not_started": "Este lote ainda não começou.",
