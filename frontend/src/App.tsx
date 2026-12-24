@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import './styles/auction-experience.css'
 import './styles/account-and-support.css'
+import './styles/editorial.css'
 import {
   type CurrentUser,
 } from './api/auth'
@@ -306,6 +307,7 @@ function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <SiteHeader
         user={session.status === 'authenticated' ? session.user : null}
         checking={session.status === 'checking'}
@@ -314,7 +316,7 @@ function App() {
         logoutError={logoutError}
         onLogout={handleLogout}
       />
-      <main className="app-main page-container">
+      <main id="main-content" tabIndex={-1} className="app-main page-container">
         {renderView()}
         {/* "Criar lote" fica montado e oculto fora da sua rota, para não perder a
             busca nem o rascunho (2.4, D10); "Meus lotes" monta a cada abertura. */}
