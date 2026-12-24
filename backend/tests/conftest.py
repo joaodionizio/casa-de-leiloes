@@ -19,6 +19,13 @@ os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
 # sobrescritos, distintos entre si e do JWT_SECRET, e nunca impressos.
 os.environ["AUDIT_HMAC_SECRET"] = secrets.token_urlsafe(48)
 os.environ["PSEUDONYM_SECRET"] = secrets.token_urlsafe(48)
+for name in (
+    "AUDIT_HMAC_KEYS",
+    "AUDIT_ACTIVE_KEY_ID",
+    "PSEUDONYM_KEYS",
+    "PSEUDONYM_ACTIVE_KEY_ID",
+):
+    os.environ.pop(name, None)
 assert (
     len({os.environ["JWT_SECRET"], os.environ["AUDIT_HMAC_SECRET"]}) == 2
     and len({os.environ["JWT_SECRET"], os.environ["PSEUDONYM_SECRET"]}) == 2

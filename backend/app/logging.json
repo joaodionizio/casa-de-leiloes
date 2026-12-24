@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "filters": {"safe": {"()": "app.safe_logging.SafeLogFilter"}},
+  "formatters": {"plain": {"format": "%(levelname)s %(name)s %(message)s"}},
+  "handlers": {"stderr": {"class": "logging.StreamHandler", "stream": "ext://sys.stderr", "formatter": "plain", "filters": ["safe"]}},
+  "loggers": {
+    "uvicorn": {"handlers": ["stderr"], "level": "INFO", "propagate": false},
+    "uvicorn.error": {"handlers": ["stderr"], "level": "INFO", "propagate": false},
+    "uvicorn.access": {"handlers": ["stderr"], "level": "WARNING", "propagate": false}
+  },
+  "root": {"handlers": ["stderr"], "level": "INFO"}
+}

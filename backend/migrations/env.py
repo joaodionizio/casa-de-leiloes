@@ -39,7 +39,9 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(get_url(), poolclass=pool.NullPool)
+    connectable = create_engine(
+        get_url(), poolclass=pool.NullPool, hide_parameters=True
+    )
     with connectable.connect() as connection:
         if "database_url" in config.attributes:
             from tests.db_guard import TEST_DB_NAME, assert_connection_is_test_database

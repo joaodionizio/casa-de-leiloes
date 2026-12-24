@@ -26,6 +26,13 @@ def main() -> None:
             AUDIT_HMAC_SECRET=secrets.token_urlsafe(48),
             PSEUDONYM_SECRET=secrets.token_urlsafe(48),
         )
+        for name in (
+            "AUDIT_HMAC_KEYS",
+            "AUDIT_ACTIVE_KEY_ID",
+            "PSEUDONYM_KEYS",
+            "PSEUDONYM_ACTIVE_KEY_ID",
+        ):
+            os.environ.pop(name, None)
         reset_test_database(test_url)
         from app.seed import main as seed
 

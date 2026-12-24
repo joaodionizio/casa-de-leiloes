@@ -246,10 +246,10 @@ def test_unexpected_error_is_a_generic_500(crash_client: TestClient) -> None:
         assert leaked not in response.text
 
 
-def test_unexpected_error_is_reraised_for_the_server_log(client: TestClient) -> None:
-    # O ServerErrorMiddleware envia o 500 e relança: é isso que o uvicorn registra (D5).
-    with pytest.raises(RuntimeError):
-        client.get("/api/test/boom")
+def test_unexpected_error_is_sanitized_before_reaching_the_server(
+    client: TestClient,
+) -> None:
+    assert_contract(client.get("/api/test/boom"), 500, "internal_error")
 
 
 def test_invalid_response_is_a_500_not_a_422(crash_client: TestClient) -> None:

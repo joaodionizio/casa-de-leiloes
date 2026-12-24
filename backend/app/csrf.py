@@ -7,6 +7,8 @@ vem da configuração (`APP_ORIGIN`), nunca de `Host`, `Forwarded` ou
 `X-Forwarded-*`.
 """
 
+import ipaddress
+import re
 from urllib.parse import urlsplit
 
 from starlette.datastructures import Headers
@@ -33,6 +35,8 @@ def parse_origin(value: str, *, allow_path: bool = False) -> OriginTuple | None:
     caminho, query e fragmento têm de estar vazios; com `allow_path=True`
     (`Referer`) são ignorados. Nunca levanta.
     """
+    if any(ord(char) < 32 or ord(char) == 127 for char in value) or "\\" in value:
+        return None
     try:
         parts = urlsplit(value)
         hostname = parts.hostname
@@ -40,6 +44,13 @@ def parse_origin(value: str, *, allow_path: bool = False) -> OriginTuple | None:
     except ValueError:
         return None
     if parts.scheme not in DEFAULT_PORTS or not hostname:
+        return None
+    if ":" in hostname:
+        try:
+            ipaddress.IPv6Address(hostname)
+        except ValueError:
+            return None
+    elif not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?", hostname):
         return None
     if "@" in parts.netloc:
         return None

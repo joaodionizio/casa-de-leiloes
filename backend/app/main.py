@@ -10,6 +10,7 @@ from app.artic import ArticClient
 from app.auth import register_auth_routes
 from app.bids import register_bid_routes
 from app.body_limit import ApiBodyLimitMiddleware
+from app.browser_security import BrowserSecurityMiddleware
 from app.catalog import register_catalog_routes
 from app.config import (
     AuthSettings,
@@ -111,6 +112,7 @@ def create_app(
     register_error_handlers(app)
     app.add_middleware(ApiBodyLimitMiddleware)
     app.add_middleware(ApiWriteGuardMiddleware, allowed_origin=app_origin)
+    app.add_middleware(BrowserSecurityMiddleware, origin=app_origin)
 
     @api_route(app, "/health", methods=["GET"], policy=AccessPolicy.PUBLIC)
     def health() -> dict[str, str]:

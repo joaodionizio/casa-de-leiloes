@@ -79,8 +79,7 @@ def test_failure_before_commit_rolls_back_key_and_wallet(monkeypatch, seeded):
         raise RuntimeError("injected before commit")
 
     monkeypatch.setattr(deposit_operations, "deposit", fail)
-    with pytest.raises(RuntimeError):
-        post(client, key)
+    assert post(client, key).status_code == 500
     assert wallet_row(seeded, seeded_id(BIDDER_EMAIL))[0] == 0
     assert client.get(f"/api/wallet/deposits/{key}").status_code == 404
     monkeypatch.setattr(deposit_operations, "deposit", original)
