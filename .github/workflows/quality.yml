@@ -16,12 +16,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend:
-    name: Frontend lint, types, tests and browser
+  quality:
+    name: Quality, isolated stack and security
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+    timeout-minutes: 45
+    env:
+      UV_FROZEN: '1'
+      DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_dev
+      TEST_DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test
+      APP_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,20 +32,51 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies from lockfile
-        run: npm ci
-      - name: ESLint
-        run: npm run lint
-      - name: TypeScript
-        run: npm run typecheck
-      - name: Unit tests
-        run: npm test
-      - name: Production build
-        run: npm run build
+      - uses: astral-sh/setup-uv@v6
+      - name: Install frozen dependencies
+        run: |
+          uv python install 3.13
+          uv sync --frozen --directory backend
+          npm ci --prefix frontend
+      - name: Validate shell scripts
+        run: |
+          bash -n verify.sh
+          bash -n scripts/backup-render-postgres.sh
+          bash -n scripts/smoke-docker-local.sh
+          sh -n backend/scripts/start.sh
+      - name: Audit npm dependencies
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=high
+      - name: Audit Python dependencies
+        run: |
+          site_packages=$(backend/.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          uvx --python 3.13 --from pip-audit==2.10.1 pip-audit --path "$site_packages" --progress-spinner off
       - name: Install Chromium
+        working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Browser regression tests
-        run: npm run test:e2e
+      - name: Official gate including conventional Playwright and Docker build
+        env:
+          VERIFY_E2E: '1'
+        run: bash verify.sh
+      - name: Real-stack Playwright
+        working-directory: frontend
+        env:
+          E2E_REAL_BASE_URL: http://localhost:8765
+        run: npm run test:e2e -- real-stack
+      - name: Smoke official image
+        run: bash scripts/smoke-docker-local.sh casa-de-leiloes:verify
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+      - name: Check new high and critical image findings
+        run: |
+          docker build --target frontend -t atrio:ci-build-audit .
+          trivy image --image-src docker --scanners vuln --disable-telemetry --format json --output "$RUNNER_TEMP/runtime.json" casa-de-leiloes:verify
+          trivy image --image-src docker --scanners vuln --disable-telemetry --format json --output "$RUNNER_TEMP/build.json" atrio:ci-build-audit
+          python3 scripts/check-trivy-baseline.py "$RUNNER_TEMP/runtime.json" "$RUNNER_TEMP/build.json"
       - name: Upload browser failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
@@ -53,29 +87,3 @@ jobs:
             frontend/playwright-report/
           if-no-files-found: ignore
           retention-days: 7
-
-  backend:
-    name: Backend lint and PostgreSQL integration tests
-    runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_dev
-      TEST_DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test
-      APP_ORIGIN: http://localhost:5173
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate backup script syntax
-        run: bash -n scripts/backup-render-postgres.sh
-      - uses: astral-sh/setup-uv@v6
-      - name: Install Python
-        run: uv python install 3.13
-      - name: Start isolated PostgreSQL
-        run: docker compose up -d --wait postgres
-      - name: Ruff lint
-        working-directory: backend
-        run: uv run ruff check .
-      - name: Ruff formatting
-        working-directory: backend
-        run: uv run ruff format --check .
-      - name: Pytest against real PostgreSQL
-        working-directory: backend
-        run: uv run pytest
