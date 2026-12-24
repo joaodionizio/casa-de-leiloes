@@ -168,3 +168,20 @@ As auditorias npm completa e de produção do frontend e a auditoria da árvore 
 ## Parecer
 
 GO para encerramento da auditoria 3.1. A exposição de contas demo e o replay de sessão merecem prioridade antes de qualquer uso com dados reais. Não foi confirmada vulnerabilidade crítica no escopo local. As remediações dependem de revisão e autorização das entregas seguintes.
+
+## Atualização do Bloco A
+
+A [política de segurança do Bloco A](SEGURANCA-BLOCO-A.md) registra a
+implementação das entregas 3.2–3.4, a matriz de autorização e os riscos
+residuais.
+
+| Achado | Estado após o Bloco A | Evidência |
+| --- | --- | --- |
+| S01 | Remediado no startup e no CLI. Contas preexistentes exigem ação administrativa | start.sh, seed.py, test_settlement_startup_order.py |
+| S02 | Remediado por sessões persistidas e revogação por sessão | sessions.py, auth.py, access.py, test_identity_protection.py |
+| S03 | Mitigado por quotas compartilhadas e concorrentes | rate_limit.py, test_identity_protection.py |
+| S04 | Mitigado para HTTP e respostas da AIC. Frames e conexões seguem em 3.6 | body_limit.py, artic.py, test_api_limits.py |
+| S07 | Parcialmente mitigado. Login genérico e quotas. Cadastro mantém 409 por compatibilidade | auth.py, rate_limit.py, test_identity_protection.py |
+| S12 | Limite de resposta externa implementado. Revisão geral de logs segue em 3.7 | artic.py, test_api_limits.py |
+
+S05, S06 e S08–S11 mantêm o escopo e as ressalvas da auditoria original.

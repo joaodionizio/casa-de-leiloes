@@ -210,10 +210,10 @@ export AUDIT_HMAC_SECRET='<seu-segredo-de-auditoria-aleatorio>'
 export PSEUDONYM_SECRET='<seu-segredo-de-pseudonimos-aleatorio>'
 
 ( cd backend && uv run alembic upgrade head )
-( cd backend && uv run python -m app.seed )
+( cd backend && ENABLE_DEMO_SEED=1 uv run python -m app.seed )
 ```
 
-`APP_ORIGIN` é a origem exata, sem caminho; HTTPS fora do ambiente local. O seed
+`APP_ORIGIN` é a origem exata, sem caminho; HTTPS fora do ambiente local. O seed exige opt-in explícito e aceita apenas os bancos locais de desenvolvimento e teste. O seed
 é idempotente e usa fixture offline: cria contas/carteiras ausentes e demo futuro
 quando necessário, sem zerar saldos, trocar senhas ou apagar histórico.
 O pytest recria o schema de **teste**; nunca use produção nem o banco de dev em
@@ -259,7 +259,7 @@ docker run --rm --network casa-de-leiloes_default -p 127.0.0.1:9000:9000 \
 ```
 
 A rede acima pressupõe o nome padrão do projeto Compose. A imagem roda sem root
-e inicia migrations → seed → catch-up → scheduler → tráfego. No Render, um Web
+e inicia migrations → seed opcional → catch-up → scheduler → tráfego. Para a demonstração local, passe `-e ENABLE_DEMO_SEED=1` ao Docker. No Render, um Web
 Service Docker usa `DATABASE_URL` do PostgreSQL, `APP_ORIGIN` HTTPS e os três
 segredos definidos no provedor; `PORT` vem da plataforma e `SPA_DIST_DIR` da
 imagem. Preserve os segredos de integridade: não há rotação suportada.
@@ -337,9 +337,10 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 - **Resultado incerto:** timeout após commit não prova falha. Sem
   `Idempotency-Key`, repetir manualmente depósito/criação pode duplicar o efeito;
   confira o estado antes de tentar de novo. Não há reenvio automático de lance.
-- **Autenticação:** logout apaga o cookie, mas não revoga JWT copiado antes de
-  expirar. Sem rate limit, recuperação de senha ou confirmação de e-mail;
-  cadastro público permite os dois papéis e informa duplicidade de e-mail.
+- **Autenticação:** logout revoga a sessão apresentada no PostgreSQL. O cadastro
+  público permite os dois papéis e informa duplicidade de e-mail. Há limites de
+  tentativas e de operações sensíveis. Recuperação de senha e confirmação de
+  e-mail permanecem fora do fluxo atual. Consulte a [política de identidade](docs/SEGURANCA-BLOCO-A.md).
 - **AIC:** busca/criação e bytes das imagens dependem do museu; os dados dos lotes
   existentes permanecem disponíveis. No smoke final, o destino oficial do link
   da coleção apresentou Cloudflare/403: ressalva LOW externa, sem defeito do
