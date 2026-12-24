@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { fetchWallet } from './api/wallet'
 import type { WalletReadFailure, WalletResponse } from './api/wallet'
 import MoneyField from './MoneyField'
+import { useFinancialJournal } from './useFinancialJournal'
 import { formatCents, moneyErrorMessage, parseReaisToCents } from './money'
-import { pendingDepositOf, savedIntentOf, reconcileDeposit, startDeposit, type DepositOutcome } from './walletDeposit'
+import { depositStorageBlocked, pendingDepositOf, savedIntentOf, reconcileDeposit, startDeposit, type DepositOutcome } from './walletDeposit'
 import {
   depositFailureNotice,
   depositSuccessText,
@@ -39,6 +40,8 @@ const NOTICE_SYMBOL = { success: '✓ ', error: '✕ ', uncertain: '! ' } as con
 // `walletDeposit.ts`, fora desta página: voltar à carteira durante o envio (outro
 // clique em "Carteira", Back/Forward) mantém o bloqueio e mostra o resultado.
 function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) {
+  useFinancialJournal()
+  const [captured] = useState(() => pendingDepositOf(owner))
   const [read, setRead] = useState<ReadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [amountText, setAmountText] = useState('')
@@ -101,6 +104,10 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
         setNotice({ kind: 'success', text: depositSuccessText(amountCents) })
         return
       }
+      if (outcome.kind === 'blocked') {
+        setNotice({ kind: 'uncertain', text: 'Não foi possível guardar a tentativa com segurança. Verifique o armazenamento do navegador antes de continuar.' })
+        return
+      }
       if (outcome.kind === 'unresolved') {
         setNotice({ kind: 'uncertain', text: 'O resultado ainda é desconhecido. Você pode reenviar a mesma operação com segurança.' })
         return
@@ -141,7 +148,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
   // envio): `pending` já nasce verdadeiro, e a página espera o mesmo resultado, sem
   // novo `POST`.
   useEffect(() => {
-    const entry = pendingDepositOf(owner)
+    const entry = captured ?? pendingDepositOf(owner)
     if (entry === null) return
     let active = true
     entry.outcome.then((outcome) => {
@@ -150,7 +157,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
     return () => {
       active = false
     }
-  }, [owner, showOutcome])
+  }, [captured, owner, showOutcome])
 
   function reconcile(resend = false) {
     const entry = reconcileDeposit(owner, resend)
@@ -248,6 +255,9 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
             </div>
           </dl>
 
+          {depositStorageBlocked(owner) && (
+            <p role="alert" className="form-error">O armazenamento de recuperação está indisponível ou inválido. Não é seguro iniciar um depósito. Verifique o armazenamento do navegador.</p>
+          )}
           {savedIntentOf(owner) && !pending && (
             <div className="catalog-failure">
               <p role="status">Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</p>
@@ -277,7 +287,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
               onChange={handleAmountChange}
               readOnly={pending}
             />
-            <button type="submit" className="button button-primary" disabled={pending || savedIntentOf(owner) !== null}>
+            <button type="submit" className="button button-primary" disabled={pending || depositStorageBlocked(owner) || savedIntentOf(owner) !== null}>
               {pending ? 'Depositando…' : 'Depositar'}
             </button>
             {errorNotice !== null && (

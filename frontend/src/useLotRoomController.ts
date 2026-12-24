@@ -3,7 +3,7 @@ import { fetchBidRoom, fetchMyBids, publicSettlement, type BidRoom, type MyBids 
 import { fetchPublicLot, type PublicLotDetailResponse } from './api/publicLots'
 import { fetchWallet, type WalletResponse } from './api/wallet'
 import { ambiguousNotice, failureBelongsToField, refusalNotice, successText, type BidNotice } from './bidFeedback'
-import { bidToFollow, pendingBidOf, recoverBid, savedBidIntent, startBid, type PendingBid } from './bidSubmission'
+import { bidStorageBlocked, bidToFollow, pendingBidOf, recoverBid, savedBidIntent, startBid, type PendingBid } from './bidSubmission'
 import { consumeZero, endsAtKey, makeAnchor, type CountdownAnchor } from './countdown'
 import type { Loadable, Viewer } from './LotBidPanel'
 import {
@@ -11,6 +11,7 @@ import {
   type ConnectionState,
 } from './lotRoomSocket'
 import { createLotConnection } from './lotConnection'
+import { useFinancialJournal } from './useFinancialJournal'
 import { moneyErrorMessage, parseReaisToCents } from './money'
 
 type LotPageState =
@@ -76,6 +77,7 @@ export function useLotRoomController({
   owner,
   onSessionExpired,
 }: LotRoomControllerProps) {
+  useFinancialJournal()
   const [connection, setConnection] = useState<ConnectionState>('connecting')
   const connectionRef = useRef<ConnectionState>('connecting')
   const transportRef = useRef<ReturnType<typeof createLotConnection> | null>(null)
@@ -675,6 +677,7 @@ export function useLotRoomController({
     void handleOutcome(entry)
   }
 
+  const storageBlocked = privateOwner !== null && bidStorageBlocked(privateOwner, lotId)
   const unresolvedBid = privateOwner !== null && savedBidIntent(privateOwner, lotId) !== null
 
   return {
@@ -682,6 +685,6 @@ export function useLotRoomController({
     detail, room, mine, wallet, mineFreshness, walletStale, anchor, zeroKey,
     overlay, sync, publicStale, refreshing, roomRound, mineRound,
     acceptedSyncFailed, notice, amountText, fieldError, submitting, amountRef,
-    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid,
+    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid, storageBlocked,
   }
 }

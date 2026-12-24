@@ -38,6 +38,7 @@ export type KnownBidFailure =
   | 'forbidden' // 403 forbidden (papel)
   | 'unauthorized' // 401
   | 'not_found' // 404
+  | 'storage' // recuperação local indisponível
   | 'rejected' // outro 4xx (403 csrf_*, 415...): o servidor não gravou
 
 export type BidFailure = KnownBidFailure | 'ambiguous'
@@ -202,6 +203,7 @@ export function classifyBidResponse(status: number, body: unknown): BidResult {
   if (status === 422 && code === 'validation_error') {
     return { ok: false, failure: 'validation' }
   }
+  if (status === 409 && code === 'idempotency_conflict') return { ok: false, failure: 'ambiguous' }
   if (status === 409 && code === 'lot_integrity_conflict') {
     return { ok: false, failure: 'integrity' }
   }
@@ -213,12 +215,22 @@ export function classifyBidResponse(status: number, body: unknown): BidResult {
   return { ok: false, failure: 'ambiguous' }
 }
 
-export async function lookupBid(lotId: string, key: string): Promise<BidResult | null> {
-  const result = await fetchRead(
-    `/api/lots/${encodeURIComponent(lotId)}/bids/operations/${encodeURIComponent(key)}`,
-    undefined, isPlacedBidResponse,
-  )
-  return result.ok ? { ok: true, placed: result.data } : null
+export type BidLookup =
+  | { kind: 'confirmed'; placed: PlacedBidResponse }
+  | { kind: 'missing' }
+  | { kind: 'unknown' }
+
+export async function lookupBid(lotId: string, key: string): Promise<BidLookup> {
+  try {
+    const response = await apiFetch(
+      `/api/lots/${encodeURIComponent(lotId)}/bids/operations/${encodeURIComponent(key)}`,
+      { cache: 'no-store', signal: AbortSignal.timeout(15_000) },
+    )
+    if (response.status === 404) return { kind: 'missing' }
+    if (response.status !== 200) return { kind: 'unknown' }
+    const body = await readJson(response)
+    return isPlacedBidResponse(body) ? { kind: 'confirmed', placed: body } : { kind: 'unknown' }
+  } catch { return { kind: 'unknown' } }
 }
 
 export async function placeBid(lotId: string, amountCents: number, key?: string): Promise<BidResult> {
@@ -227,6 +239,7 @@ export async function placeBid(lotId: string, amountCents: number, key?: string)
     const request: components['schemas']['PlaceBidRequest'] = { amount_cents: amountCents }
     response = await apiFetch(`/api/lots/${encodeURIComponent(lotId)}/bids`, {
       method: 'POST',
+      signal: AbortSignal.timeout(30_000),
       headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
       body: JSON.stringify(request),
     })

@@ -84,7 +84,7 @@ export async function depositToWallet(amountCents: number, key?: string, signal?
     response = await apiFetch('/api/wallet/deposit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
-      signal,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       body: JSON.stringify(request),
     })
   } catch {
@@ -124,7 +124,7 @@ export type DepositLookup =
 
 export async function lookupDeposit(key: string, signal?: AbortSignal): Promise<DepositLookup> {
   try {
-    const response = await apiFetch(`/api/wallet/deposits/${encodeURIComponent(key)}`, { cache: 'no-store', signal })
+    const response = await apiFetch(`/api/wallet/deposits/${encodeURIComponent(key)}`, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000) })
     if (response.status === 404) return { kind: 'missing' }
     if (response.status !== 200) return { kind: 'unknown' }
     const body = await readJson(response)

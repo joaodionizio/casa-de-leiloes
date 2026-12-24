@@ -37,6 +37,7 @@ test('um depósito por conta: o segundo envio da mesma conta não sai', async ()
 
   assert.notEqual(first, null)
   assert.equal(second, null)
+  await new Promise<void>(resolve => setImmediate(resolve))
   assert.deepEqual(control.sent, [1000])
   assert.equal(pendingDepositOf('a@example.com'), first)
 
@@ -55,6 +56,7 @@ test('o depósito de uma conta não bloqueia nem aparece para outra', async () =
 
   const fromB = startDeposit('b2@example.com', 700, other.send)
   assert.notEqual(fromB, null)
+  await new Promise<void>(resolve => setImmediate(resolve))
   assert.deepEqual(other.sent, [700])
 
   control.finish({ kind: 'confirmed', wallet: WALLET })

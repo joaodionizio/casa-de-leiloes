@@ -140,3 +140,9 @@ test('POST: 5xx e status inesperado são ambíguos', () => {
   assert.deepEqual(classifyBidResponse(503, { code: 'x' }), { ok: false, failure: 'ambiguous' })
   assert.deepEqual(classifyBidResponse(204, null), { ok: false, failure: 'ambiguous' })
 })
+
+test('conflito de identidade preserva a tentativa para investigação', () => {
+  assert.deepEqual(classifyBidResponse(409, { status: 409, code: 'idempotency_conflict' }), {
+    ok: false, failure: 'ambiguous',
+  })
+})

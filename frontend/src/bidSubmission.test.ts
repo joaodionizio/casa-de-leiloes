@@ -34,6 +34,7 @@ test('a barreira é síncrona por conta e lote, e sobrevive à remontagem', asyn
   assert.ok(first)
   assert.equal(startBid('a@x', LOT, 5000, '50,00', send), null)
   assert.equal(pendingBidOf('a@x', LOT), first)
+  await new Promise<void>(resolve => setImmediate(resolve))
   assert.equal(sends, 1)
 
   gate.resolve({ ok: false, failure: 'below_minimum' })

@@ -112,10 +112,10 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
 }
 
 
-export async function fetchCurrentUser(): Promise<MeResult> {
+export async function fetchCurrentUser(signal?: AbortSignal): Promise<MeResult> {
   let response: Response
   try {
-    response = await apiFetch('/api/me')
+    response = await apiFetch('/api/me', { signal, cache: 'no-store' })
   } catch {
     return { ok: false, failure: 'server' }
   }

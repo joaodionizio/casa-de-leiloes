@@ -28,6 +28,7 @@ const REFUSAL_TEXT: Record<KnownBidFailure, string> = {
   forbidden: 'Esta área é só para a conta de licitante.',
   unauthorized: 'Sua sessão expirou. Entre novamente.',
   not_found: 'Lote não encontrado.',
+  storage: 'Não foi possível guardar a tentativa com segurança. Verifique o armazenamento do navegador antes de enviar.',
   rejected: 'Não foi possível enviar o lance. Recarregue a página e tente novamente.',
 }
 

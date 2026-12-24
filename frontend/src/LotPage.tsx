@@ -43,7 +43,7 @@ function LotPage({
     detail, room, mine, wallet, mineFreshness, walletStale, anchor, zeroKey,
     overlay, sync, publicStale, refreshing, roomRound, mineRound,
     acceptedSyncFailed, notice, amountText, fieldError, submitting, amountRef,
-    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid,
+    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid, storageBlocked,
   } = useLotRoomController({ lotId, viewer, owner, onSessionExpired })
 
   // Lote cancelado ao vivo: a tela inteira muda, então o foco vai para o título (que o
@@ -87,6 +87,9 @@ function LotPage({
     else navigate('/')
   }
 
+  const storageWarning = viewer === 'bidder' && storageBlocked && (
+    <p role="alert" className="form-error">O armazenamento de recuperação está indisponível ou inválido. Não é seguro iniciar um lance. Verifique o armazenamento do navegador.</p>
+  )
   const recovery = viewer === 'bidder' && unresolvedBid && !submitting && (
     <div className="bid-notice bid-notice-uncertain" role="status">
       <p>Há um envio de lance sem confirmação. Consulte o resultado antes de fazer outro lance.</p>
@@ -95,10 +98,10 @@ function LotPage({
     </div>
   )
   if (cancelled) {
-    return <>{recovery}<LotPageFallback status="cancelled" lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
+    return <>{storageWarning}{recovery}<LotPageFallback status="cancelled" lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
   }
   if (detail.status !== 'ready') {
-    return <>{recovery}<LotPageFallback status={detail.status} lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
+    return <>{storageWarning}{recovery}<LotPageFallback status={detail.status} lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
   }
 
   const { lot } = detail.data
@@ -212,13 +215,14 @@ function LotPage({
               inputRef={amountRef}
               onAmountChange={handleAmountChange}
               onSubmit={handleSubmit}
-              unresolvedBid={unresolvedBid}
+              unresolvedBid={unresolvedBid || storageBlocked}
               onRefresh={refreshRoom}
             />
           )}
         </div>
       </div>
 
+      {storageWarning}
       {roomData !== null && (
         <BidHistory
           bids={roomData.bids}
