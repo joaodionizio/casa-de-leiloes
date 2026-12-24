@@ -295,7 +295,7 @@ function App() {
     if (route.kind === 'my-lots') {
       return (
         <MyLots
-          key={sessionIdentity}
+          key={`my-lots:${sessionIdentity}`}
           onSessionExpired={handleSessionExpired}
           onCreateLot={() => navigate(routePath({ kind: 'create-lot' }))}
         />
@@ -319,7 +319,7 @@ function App() {
         {/* "Criar lote" fica montado e oculto fora da sua rota, para não perder a
             busca nem o rascunho (2.4, D10); "Meus lotes" monta a cada abertura. */}
         {isAuctioneer && (
-          <div key={sessionIdentity} hidden={route.kind !== 'create-lot'}>
+          <div key={`lot-creation:${sessionIdentity}`} hidden={route.kind !== 'create-lot'}>
             <LotCreation
               onSessionExpired={handleSessionExpired}
               onShowMyLots={() => navigate(routePath({ kind: 'my-lots' }))}
