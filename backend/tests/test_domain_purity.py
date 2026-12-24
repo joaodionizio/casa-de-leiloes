@@ -370,6 +370,8 @@ def test_bids_module_reads_no_clock_and_does_not_import_the_app_entrypoint() -> 
 def test_bid_reads_imports_alias_generation_from_its_owner() -> None:
     bid_reads = APP / "bid_reads.py"
 
-    assert "app.bid_integrity" in imported_modules(bid_reads)
-    assert "generate_bidder_alias" in imported_names(bid_reads, "app.bid_integrity")
+    assert "app.integrity_keys" in imported_modules(bid_reads)
+    assert {"active_alias", "matching_aliases"} <= imported_names(
+        bid_reads, "app.integrity_keys"
+    )
     assert "generate_bidder_alias" not in imported_names(bid_reads, "app.bids")

@@ -12,7 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.csrf import format_origin, parse_origin
 from app.errors import error_response
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger("app.http")
 
 
 def swagger_policy(root_path: str) -> str:

@@ -110,4 +110,7 @@ def test_existing_lots_stay_uncancelled_and_downgrade_removes_only_the_column(
     db_engine.dispose()
 
     assert lot_state(seeded, legacy)["cancelled_at"] is None  # sem backfill
-    assert [c["name"] for c in inspect(db_engine).get_columns("lots")] == LOT_COLUMNS
+    assert [c["name"] for c in inspect(db_engine).get_columns("lots")] == [
+        *LOT_COLUMNS,
+        "anchor_key_id",
+    ]

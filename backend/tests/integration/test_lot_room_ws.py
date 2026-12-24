@@ -300,7 +300,7 @@ def test_failure_or_rollback_never_signals(setup, monkeypatch, failure):
         raise RuntimeError("injected")
 
     if failure == "wallet_flush":
-        monkeypatch.setattr(bids, "generate_bidder_alias", fail)
+        monkeypatch.setattr(bids, "active_alias", fail)
     if failure == "after_insert":
         original = bids.place_bid
 
@@ -315,17 +315,22 @@ def test_failure_or_rollback_never_signals(setup, monkeypatch, failure):
             "commit",
             lambda session: (_ for _ in ()).throw(RuntimeError("injected")),
         )
-    try:
-        response = post(
-            client,
-            UNKNOWN_LOT if failure == "missing" else identifier,
-            1 if failure == "refusal" else 10000,
-        )
-        assert response.status_code == (
-            404 if failure == "missing" else 409 if failure == "integrity" else 422
-        )
-    except RuntimeError:
-        assert failure in ("wallet_flush", "after_insert", "commit")
+    response = post(
+        client,
+        UNKNOWN_LOT if failure == "missing" else identifier,
+        1 if failure == "refusal" else 10000,
+    )
+    assert (
+        response.status_code
+        == {
+            "missing": 404,
+            "integrity": 409,
+            "refusal": 422,
+            "wallet_flush": 500,
+            "after_insert": 500,
+            "commit": 500,
+        }[failure]
+    )
     assert signals == []
     assert db_snapshot(factory) == before
 
@@ -532,8 +537,7 @@ def test_cancellation_commit_barrier_or_rollback_never_publishes_early(
             finally:
                 release.set()
             if rollback:
-                with pytest.raises(RuntimeError):
-                    future.result(5)
+                assert future.result(5).status_code == 500
                 assert signals == []
                 assert wallet_row(factory, seeded_id(BIDDER_EMAIL)) == before_wallet
                 assert lot_state(factory, identifier)["cancelled_at"] is None

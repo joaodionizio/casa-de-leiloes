@@ -598,7 +598,7 @@ def test_an_accepted_bid_calls_each_primitive_in_the_contract_order(
         "lock_lot",
         "database_now",
         "verify_bid_chain",
-        "verify_anchor_hmac",
+        "verify_stored_anchor",
         "evaluate_pre_wallet",
         "lock_wallet",
         "lock_wallet",

@@ -340,7 +340,7 @@ def call_log(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "lock_lot",
         "database_now",
         "verify_bid_chain",
-        "verify_anchor_hmac",
+        "verify_stored_anchor",
         "evaluate_pre_wallet",
         "lock_wallet",
         "evaluate_post_wallet",

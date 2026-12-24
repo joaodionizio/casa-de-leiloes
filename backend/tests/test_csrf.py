@@ -810,8 +810,8 @@ def test_every_real_write_is_refused_before_route_dispatch(
 
     # Controle positivo: o mesmo caminho/método realmente alcança a sentinela
     # com headers válidos; uma rota inexistente não pode produzir essa prova.
-    with pytest.raises(AssertionError, match="real route dispatch reached"):
-        client.request(method, url, headers=JSON_HEADERS, content=b"{}")
+    response = client.request(method, url, headers=JSON_HEADERS, content=b"{}")
+    assert response.status_code == 500
     assert reached == [url]
 
 
