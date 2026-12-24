@@ -1,5 +1,8 @@
 # Registro de arquitetura: ÁTRIO (nome de trabalho anterior: Casa de Leilões)
 
+> A auditoria de persistência, a idempotência opcional de lances e os limites
+> operacionais estão no [fechamento da Fase 4](FECHAMENTO-FASE-4.md).
+
 > Nome do produto desde 25/10/2026: **ÁTRIO — Leilões de Arte**. Mudança só de
 > interface e documentação; nenhuma AD muda (AD-30 mantém repositório, banco, módulos
 > e `/api/*` como estão). O texto abaixo, escrito antes do rebranding, preserva
