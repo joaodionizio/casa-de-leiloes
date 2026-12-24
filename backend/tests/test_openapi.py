@@ -40,6 +40,7 @@ def test_docs_and_schema_live_under_api(api_only: TestClient) -> None:
         "/api/wallet/deposit",
         "/api/wallet/deposits/{key}",
         "/api/me/wins",
+        "/api/lots/{lot_id}/bids/operations/{key}",
         "/api/lots/{lot_id}/bids",
         "/api/lots/{lot_id}/bids/mine",
         "/api/lots/{lot_id}/audit",
@@ -219,9 +220,10 @@ def test_lot_routes_come_after_the_catalog_routes(api_only: TestClient) -> None:
     # Story 3.1: a carteira vem depois dos lotes, imediatamente. Story 3.4: o lance
     # (`register_bid_routes`) vem depois da carteira. Story 5.1: a auditoria vem
     # depois dos lances e antes do cancelamento.
-    assert paths[-12:-9] == [LOTS_PATH, MINE_PATH, LOT_DETAIL_PATH]
-    assert paths[-9:-6] == [WALLET_PATH, DEPOSIT_PATH, "/api/wallet/deposits/{key}"]
-    assert paths[-6] == "/api/me/wins"
+    assert paths[-13:-10] == [LOTS_PATH, MINE_PATH, LOT_DETAIL_PATH]
+    assert paths[-10:-7] == [WALLET_PATH, DEPOSIT_PATH, "/api/wallet/deposits/{key}"]
+    assert paths[-7] == "/api/me/wins"
+    assert paths[-6] == "/api/lots/{lot_id}/bids/operations/{key}"
     assert paths[-5:-3] == [BIDS_PATH, MY_BIDS_PATH]
     assert paths[-3] == AUDIT_PATH
     assert paths[-2] == "/api/lots/{lot_id}/receipt"
@@ -552,8 +554,12 @@ def test_place_bid_documents_201_and_the_real_error_envelope(
     assert operation["responses"]["201"]["content"]["application/json"]["schema"][
         "$ref"
     ].endswith("/PlaceBidResponse")
-    for status in ("401", "403", "404", "409", "422"):
+    for status in ("400", "401", "403", "404", "409", "422"):
         assert response_ref(operation, status) == ERROR_REF
+    assert any(
+        parameter["name"] == "Idempotency-Key" and not parameter["required"]
+        for parameter in operation["parameters"]
+    )
     assert operation["requestBody"]["content"]["application/json"]["schema"][
         "$ref"
     ].endswith("/PlaceBidRequest")

@@ -164,7 +164,8 @@ def test_defaults_names_and_foreign_key(db_engine: Engine) -> None:
         "ck_lots_starting_bid_range",
     ]
     assert [index["name"] for index in inspector.get_indexes("lots")] == [
-        "ix_lots_auctioneer_id"
+        "ix_lots_auctioneer_id",
+        "ix_lots_pending_end",
     ]
     # Story 3.4: o líder atual é a segunda FK para `users`.
     foreign_keys = {fk["name"]: fk for fk in inspector.get_foreign_keys("lots")}

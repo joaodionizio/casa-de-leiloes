@@ -56,6 +56,7 @@ EXPECTED_POLICIES = {
     # Story 3.5: a sala lê o histórico em público e a participação própria como BIDDER.
     ("/api/lots/{lot_id}/bids", "GET", "http"): AccessPolicy.PUBLIC,
     ("/api/lots/{lot_id}/bids/mine", "GET", "http"): AccessPolicy.BIDDER,
+    ("/api/lots/{lot_id}/bids/operations/{key}", "GET", "http"): AccessPolicy.BIDDER,
     ("/ws/lots/{lot_id}", None, "websocket"): AccessPolicy.PUBLIC,
 }
 SPA_POLICY = {

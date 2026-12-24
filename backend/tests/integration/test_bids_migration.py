@@ -154,9 +154,10 @@ def test_lot_check_and_foreign_key_names_are_exact(db_engine: Engine) -> None:
     assert leader["referred_table"] == "users"
     assert leader["constrained_columns"] == ["current_leader_id"]
     assert leader["options"].get("ondelete") == "RESTRICT"
-    # Sem índice novo em `lots` e sem `UNIQUE` (a mesma obra pode virar vários lotes).
+    # O scheduler usa o índice parcial de vencimento da 0011.
     assert [i["name"] for i in inspector.get_indexes("lots")] == [
-        "ix_lots_auctioneer_id"
+        "ix_lots_auctioneer_id",
+        "ix_lots_pending_end",
     ]
     assert inspector.get_unique_constraints("lots") == []
 
@@ -225,9 +226,9 @@ def test_bids_constraint_names_and_keys_are_exact(db_engine: Engine) -> None:
         assert foreign_keys[name]["referred_table"] == table
         assert foreign_keys[name]["constrained_columns"] == [column]
         assert foreign_keys[name]["options"].get("ondelete") == "RESTRICT"
-    # Nenhum índice além dos da PK e da UNIQUE (sem UUID substituto, sem índice extra).
-    assert {i["name"] for i in inspector.get_indexes("bids")} <= {
-        "uq_bids_lot_id_previous_hash"
+    assert {i["name"] for i in inspector.get_indexes("bids")} == {
+        "ix_bids_bidder_lot",
+        "uq_bids_lot_id_previous_hash",
     }
 
 
