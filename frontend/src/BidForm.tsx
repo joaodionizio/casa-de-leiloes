@@ -6,6 +6,7 @@ interface BidFormProps {
   amountText: string
   fieldError: string | undefined
   submitting: boolean
+  blocked: boolean
   // Mínimo atual do servidor; `null` quando não há valor possível ou ele está sendo
   // atualizado (`updating`).
   minimumCents: number | null
@@ -22,6 +23,7 @@ function BidForm({
   amountText,
   fieldError,
   submitting,
+  blocked,
   minimumCents,
   updating,
   inputRef,
@@ -29,7 +31,7 @@ function BidForm({
   onSubmit,
 }: BidFormProps) {
   const parsed = parseReaisToCents(amountText)
-  const showShortcut = minimumCents !== null && !submitting && !parsed.ok
+  const showShortcut = minimumCents !== null && !submitting && !blocked && !parsed.ok
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,7 +47,7 @@ function BidForm({
         error={fieldError}
         inputRef={inputRef}
         onChange={onChange}
-        readOnly={submitting}
+        readOnly={submitting || blocked}
       />
       {showShortcut && (
         <button
@@ -62,7 +64,7 @@ function BidForm({
       {minimumCents === null && !updating && (
         <p className="muted">Não há valor possível acima do lance atual.</p>
       )}
-      <button type="submit" className="button button-primary" disabled={submitting}>
+      <button type="submit" className="button button-primary" disabled={submitting || blocked}>
         {submitting ? 'Enviando lance…' : 'Dar lance'}
       </button>
     </form>

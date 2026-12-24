@@ -186,11 +186,12 @@ function LotBidPanel(props: LotBidPanelProps) {
           Sua conta é de leiloeiro: você acompanha o lote, mas não dá lances.
         </p>
       )}
-      {viewer === 'bidder' && live && !props.unresolvedBid && (
+      {viewer === 'bidder' && live && (
         <BidForm
           amountText={props.amountText}
           fieldError={props.fieldError}
           submitting={props.submitting}
+          blocked={props.unresolvedBid}
           minimumCents={overlay ? null : room.minimum_next_bid_cents}
           updating={overlay}
           inputRef={props.inputRef}
