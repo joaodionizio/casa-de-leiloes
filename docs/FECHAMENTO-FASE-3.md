@@ -44,6 +44,14 @@ Os testes abaixo são automatizados locais, com dados descartáveis. A suíte de
 
 O procedimento definitivo executa `VERIFY_E2E=1 bash verify.sh`, os sete cenários real-stack separadamente, smoke Docker, verificação de contratos, auditorias npm e Python, actionlint e comparação Trivy dos estágios runtime e build. A baseline anterior contém 3.161 testes únicos. A contagem e os resultados efetivos são registrados no relatório local de conclusão. A comparação Trivy rejeita novos achados HIGH/CRITICAL em relação à baseline e não certifica imagens livres de vulnerabilidades. Advisories dependem da data da consulta.
 
+### Evidências locais de 24/12/2026
+
+O gate integral aprovou 2.559 testes backend, 237 testes frontend e 376 testes Playwright convencionais. Os sete cenários real-stack foram aprovados separadamente, com um worker. O total sem duplicação é 3.179 testes, 18 acima da baseline. Ruff, lint, typecheck e build passaram. O TestClient emitiu um aviso de depreciação de httpx. Os avisos de configuração de cores do Playwright permaneceram visíveis.
+
+O build Docker e o smoke de PostgreSQL, migrations locais, saúde, API e SPA passaram. Os testes de migrations cobriram upgrade, downgrade seguro e recusa com IDs não legados. A verificação de drift e a comparação dos contratos OpenAPI e tipos passaram. As auditorias npm do frontend completo, produção e gerador isolado reportaram zero vulnerabilidades conhecidas. O pip-audit 2.10.1 não reportou vulnerabilidades conhecidas no ambiente instalado. O actionlint 1.7.7 aprovou o workflow.
+
+O Trivy 0.77.0 encontrou 58 ocorrências HIGH/CRITICAL no runtime e 35 no estágio de build. A comparação com a baseline versionada passou sem novos achados nessas categorias. As ocorrências existentes continuam exigindo revisão na Fase 9. Não houve execução de CI remota ou inspeção de infraestrutura hospedada. A revisão cumulativa incluiu `git diff --check` e inspeção dos controles, migrations e testes alterados.
+
 A migration 0010 adiciona identificadores de chave sem reescrever registros. O downgrade recusa IDs não legados. Os contratos públicos e a versão canônica dos registros existentes permanecem preservados. Procedimentos de rollback e recuperação constam na política do Bloco C.
 
 ## Condições de publicação
@@ -52,4 +60,4 @@ Antes de qualquer publicação, executar a CI remota e validar permissões, revi
 
 ## Parecer local
 
-GO para encerramento local da Fase 3 quando o gate definitivo e as verificações complementares forem aprovados no HEAD documentado no relatório de conclusão. Este parecer não autoriza publicação, acesso à produção ou início de outra fase.
+GO para encerramento local da Fase 3 após a aprovação do gate definitivo e das verificações complementares registradas acima. O relatório de conclusão identifica o HEAD validado. Este parecer não autoriza publicação, acesso à produção ou início de outra fase.
