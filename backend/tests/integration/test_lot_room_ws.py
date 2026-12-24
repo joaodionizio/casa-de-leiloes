@@ -877,3 +877,46 @@ def test_abandon_during_real_sql_releases_session_and_registration(
     finally:
         release.set()
         event.remove(db_engine, "before_cursor_execute", block)
+
+
+@pytest.mark.parametrize(
+    "message, code",
+    [
+        ("x" * (lot_room.MAX_MESSAGE_BYTES + 1), 1009),
+        (b"binary", 1003),
+        ('{"type":"ping","id":true}', 1008),
+    ],
+)
+def test_invalid_messages_close_and_release_admission(setup, message, code):
+    client, factory = setup
+    identifier = live_lot(factory)
+    manager = client.app.state.room_manager
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        ws.receive_json()
+        if isinstance(message, bytes):
+            ws.send_bytes(message)
+        else:
+            ws.send_text(message)
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == code
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        assert ws.receive_json()["type"] == "room_snapshot"
+    assert client.portal.call(lambda: manager.admitted) == 0
+
+
+def test_message_rate_closes_only_abusive_socket(setup, monkeypatch):
+    client, factory = setup
+    identifier = live_lot(factory)
+    monkeypatch.setattr(lot_room, "MAX_MESSAGES_PER_WINDOW", 2)
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        ws.receive_json()
+        for number in (1, 2):
+            ws.send_json({"type": "ping", "id": number})
+            assert ws.receive_json()["id"] == number
+        ws.send_json({"type": "ping", "id": 3})
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == 1008
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        assert ws.receive_json()["type"] == "room_snapshot"

@@ -34,7 +34,8 @@ def test_t35_t36_migration_seed_server_order_and_fail_fast(tmp_path, fail):
     expected = [
         "alembic upgrade head",
         "python -m app.seed",
-        "uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-proxy-headers",
+        "uvicorn app.main:app --host 0.0.0.0 --port 8000 "
+        " --no-proxy-headers --ws-max-size 1024 --ws-max-queue 4",
     ]
     assert lines == expected[: {"alembic": 1, "python": 2, "": 3}[fail]]
     assert (result.returncode == 0) == (not fail)

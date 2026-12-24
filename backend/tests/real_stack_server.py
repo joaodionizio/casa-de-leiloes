@@ -35,7 +35,14 @@ def main() -> None:
     except SQLAlchemyError:
         raise SystemExit("Cannot prepare the isolated real-stack database.") from None
 
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8765, proxy_headers=False)
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=8765,
+        proxy_headers=False,
+        ws_max_size=1024,
+        ws_max_queue=4,
+    )
 
 
 if __name__ == "__main__":
