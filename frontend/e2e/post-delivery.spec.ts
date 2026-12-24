@@ -167,7 +167,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await available.evaluate(element => parseFloat(getComputedStyle(element).outlineWidth))).toBeGreaterThanOrEqual(2)
     await noOverflow(page)
     // A ajuda ativa desmonta por navegação real via History API.
-    await page.getByRole('link', { name: 'ÁTRIO — Leilões de Arte — ir para a vitrine' }).click()
+    await page.getByRole('link', { name: 'ÁTRIO Leilões de Arte — ir para a vitrine' }).click()
     await expect(page.locator('.context-help-text:visible')).toHaveCount(0)
     await page.goBack()
     await expect(total).toHaveAttribute('aria-expanded', 'false')
