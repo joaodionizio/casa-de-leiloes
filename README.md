@@ -1,5 +1,8 @@
 # ÁTRIO — Leilões de Arte
 
+A baseline local de qualidade, os procedimentos de validação e os riscos
+residuais estão registrados no [encerramento da Fase 0.5](docs/FECHAMENTO-FASE-0.5.md).
+
 Casa de leilões de obras de arte de domínio público do Art Institute of Chicago,
 com lances em tempo real, carteira simulada, anti-sniping, liquidação, auditoria
 de integridade e comprovante compartilhável. Todos os valores são fictícios.
