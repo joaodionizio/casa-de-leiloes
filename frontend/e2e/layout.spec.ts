@@ -117,8 +117,8 @@ for (const viewport of VIEWPORTS) {
         expect(info.x).toBeGreaterThanOrEqual(art.right - TOLERANCE)
         expect(info.y).toBeLessThan(art.bottom)
       } else {
-        // Uma coluna: a ficha vem abaixo da obra.
-        expect(info.y).toBeGreaterThanOrEqual(art.bottom - TOLERANCE)
+        // Uma coluna: a ficha e a ação vêm antes da galeria no celular.
+        expect(art.y).toBeGreaterThanOrEqual(info.bottom - TOLERANCE)
       }
     })
 
@@ -341,7 +341,7 @@ test.describe('densidade das coleções no desktop', () => {
     await expect(page.locator('.closed-list')).toBeVisible()
 
     const sections = await page.evaluate(() =>
-      [...document.querySelectorAll('.vitrine > section')].map((section) => {
+      [...document.querySelectorAll('.vitrine > section:not(.featured)')].map((section) => {
         const rect = section.getBoundingClientRect()
         return { top: rect.top, bottom: rect.bottom }
       }),

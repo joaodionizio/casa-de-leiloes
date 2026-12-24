@@ -620,7 +620,14 @@ test.describe('layout', () => {
       const history = await page.locator('.bid-history').boundingBox()
       expect(panel).not.toBeNull()
       expect(history).not.toBeNull()
-      expect(history!.y).toBeGreaterThan(panel!.y)
+      if (width < 1024) {
+        expect(history!.y).toBeGreaterThanOrEqual(panel!.y + panel!.height - 0.5)
+      } else {
+        const gallery = await page.locator('.lot-page-art').boundingBox()
+        expect(gallery).not.toBeNull()
+        expect(history!.y).toBeGreaterThanOrEqual(gallery!.y + gallery!.height - 0.5)
+        expect(history!.x).toBeLessThan(panel!.x)
+      }
       await expect(page.locator('#lot-title')).toHaveText(LONG_TITLE)
       await expect(page.getByRole('timer')).toHaveCount(1)
       await expect(page.getByRole('timer')).toHaveAttribute('aria-live', 'off')
@@ -639,7 +646,7 @@ test.describe('layout', () => {
 })
 
 test.describe('hierarquia no celular (320 px)', () => {
-  test('estado e prazo, obra, título, painel e histórico, nessa ordem e com um só timer', async ({
+  test('estado e prazo, título, painel, obra e histórico, com um só timer', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 812 })
@@ -657,10 +664,10 @@ test.describe('hierarquia no celular (320 px)', () => {
     const panel = await top('.bid-panel')
     const history = await top('.bid-history')
 
-    expect(status.y + status.height).toBeLessThanOrEqual(art.y + 0.5)
-    expect(art.y + art.height).toBeLessThanOrEqual(title.y + 0.5)
+    expect(status.y + status.height).toBeLessThanOrEqual(title.y + 0.5)
     expect(title.y).toBeLessThan(panel.y)
-    expect(panel.y + panel.height).toBeLessThanOrEqual(history.y + 0.5)
+    expect(panel.y + panel.height).toBeLessThanOrEqual(art.y + 0.5)
+    expect(art.y + art.height).toBeLessThanOrEqual(history.y + 0.5)
     await expect(page.getByRole('timer')).toHaveCount(1)
     await expect(page.getByRole('timer')).toBeVisible()
     const overflow = await page.evaluate(
