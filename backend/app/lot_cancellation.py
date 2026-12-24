@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -40,6 +40,7 @@ from app.errors import (
 )
 from app.lots import database_now, get_integrity_config, lock_lot
 from app.money import MAX_CENTS
+from app.rate_limit import sensitive_limits
 from app.users import User
 from app.wallet import lock_wallet
 
@@ -147,6 +148,7 @@ def register_lot_cancellation_routes(app: FastAPI) -> None:
     )
     def cancel_lot_route(
         lot_id: uuid.UUID,
+        request: Request,
         response: Response,
         user: User = Depends(require_auctioneer),
         session: Session = Depends(get_session),
@@ -156,6 +158,7 @@ def register_lot_cancellation_routes(app: FastAPI) -> None:
         # para a transação do cancelamento começar limpa. Sem corpo: a identidade é
         # sempre a da sessão.
         auctioneer_id = user.id
+        sensitive_limits(request, session, str(auctioneer_id), "cancel", 30)
         session.rollback()
 
         outcome = cancel_lot(

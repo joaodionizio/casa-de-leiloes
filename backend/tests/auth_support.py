@@ -89,6 +89,7 @@ def forge_token(
     now = datetime.now(UTC)
     claims: dict[str, Any] = {
         "sub": str(sub if sub is not None else uuid.uuid4()),
+        "jti": str(uuid.uuid4()),
         "role": role,
         "iat": now - issued_ago,
         "exp": now - issued_ago + lifetime,

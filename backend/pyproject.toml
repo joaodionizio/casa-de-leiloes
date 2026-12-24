@@ -36,5 +36,6 @@ extend-immutable-calls = ["fastapi.Depends"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
+    "rate_limits: exercise PostgreSQL-backed rate limits",
     "settlement_lifecycle: exercise real settlement catch-up and scheduler in app lifespan",
 ]

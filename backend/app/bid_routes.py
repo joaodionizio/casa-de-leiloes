@@ -3,7 +3,7 @@
 import logging
 import uuid
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Request, Response
 from sqlalchemy.orm import Session
 
 from app import bids as bid_domain
@@ -20,6 +20,7 @@ from app.config import IntegrityConfig
 from app.db import get_session
 from app.errors import LOT_INTEGRITY_CONFLICT, error_response, error_responses
 from app.lots import get_integrity_config
+from app.rate_limit import sensitive_limits
 from app.users import User
 
 logger = logging.getLogger("uvicorn.error")
@@ -83,6 +84,7 @@ def register_bid_routes(app: FastAPI) -> None:
     def place_bid_route(
         lot_id: uuid.UUID,
         body: PlaceBidRequest,
+        request: Request,
         response: Response,
         user: User = Depends(require_bidder),
         session: Session = Depends(get_session),
@@ -91,6 +93,7 @@ def register_bid_routes(app: FastAPI) -> None:
         # D5: guardo o id e encerro a leitura da autenticação, para a transação do
         # lance começar limpa e o `User` não ficar no identity map.
         bidder_id = user.id
+        sensitive_limits(request, session, str(bidder_id), "bid", 120)
         session.rollback()
 
         outcome = bid_domain.place_bid(

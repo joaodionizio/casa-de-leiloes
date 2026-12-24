@@ -33,6 +33,7 @@ AIC_USER_AGENT = "casa-de-leiloes (https://casa-de-leiloes-i1xr.onrender.com)"
 DEFAULT_TIMEOUT = httpx.Timeout(connect=3.0, read=5.0, write=5.0, pool=3.0)
 SEARCH_LIMIT = 20
 # Imagem de 843 px: um JPEG típico tem centenas de KB. O teto protege a memória.
+MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 JPEG_MAGIC = b"\xff\xd8\xff"
 
@@ -145,6 +146,7 @@ def _headers(accept: str) -> dict[str, str]:
         "User-Agent": USER_AGENT,
         "AIC-User-Agent": AIC_USER_AGENT,
         "Accept": accept,
+        "Accept-Encoding": "identity",
     }
 
 
@@ -215,14 +217,19 @@ class ArticClient:
             ):
                 if _is_expected_missing(response.status_code, allow_404=True):
                     return None
+                if (
+                    response.headers.get("content-encoding", "identity").lower()
+                    != "identity"
+                ):
+                    raise CatalogUnavailable("bad_shape")
                 content_type = response.headers.get("content-type", "")
                 if not content_type.lower().startswith("image/jpeg"):
                     raise CatalogUnavailable("not_image")
                 body = bytearray()
                 for chunk in response.iter_bytes():
-                    body.extend(chunk)
-                    if len(body) > MAX_IMAGE_BYTES:
+                    if len(body) + len(chunk) > MAX_IMAGE_BYTES:
                         raise CatalogUnavailable("bad_shape")
+                    body.extend(chunk)
         except httpx.TimeoutException:
             raise CatalogUnavailable("timeout") from None
         except httpx.TransportError:
@@ -246,20 +253,35 @@ class ArticClient:
         self, path: str, params: dict[str, str], *, allow_404: bool = False
     ) -> httpx.Response | None:
         try:
-            with self._client(
-                base_url=self._api_base_url, accept="application/json"
-            ) as client:
-                response = client.get(path, params=params)
+            with (
+                self._client(
+                    base_url=self._api_base_url, accept="application/json"
+                ) as client,
+                client.stream("GET", path, params=params) as response,
+            ):
+                if _is_expected_missing(response.status_code, allow_404=allow_404):
+                    return None
+                if (
+                    response.headers.get("content-encoding", "identity").lower()
+                    != "identity"
+                ):
+                    raise CatalogUnavailable("bad_shape")
+                body = bytearray()
+                for chunk in response.iter_bytes():
+                    if len(body) + len(chunk) > MAX_JSON_BYTES:
+                        raise CatalogUnavailable("bad_shape")
+                    body.extend(chunk)
+                return httpx.Response(
+                    response.status_code,
+                    headers={"content-type": response.headers.get("content-type", "")},
+                    content=bytes(body),
+                )
         except httpx.TimeoutException:
             raise CatalogUnavailable("timeout") from None
         except httpx.TransportError:
             raise CatalogUnavailable("connect") from None
         except httpx.HTTPError:
             raise CatalogUnavailable("bad_shape") from None
-
-        if _is_expected_missing(response.status_code, allow_404=allow_404):
-            return None
-        return response
 
     @staticmethod
     def _json_object(response: httpx.Response | None) -> dict[str, Any]:

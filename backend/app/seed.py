@@ -18,6 +18,7 @@ exige `APP_ORIGIN` e `JWT_SECRET`.
 """
 
 import logging
+import os
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -25,6 +26,7 @@ from typing import NamedTuple
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.config import get_audit_settings, get_settings
@@ -186,10 +188,21 @@ def run_seed(session: Session, *, audit_hmac_secret: bytes) -> tuple[int, bool]:
 
 
 def main() -> None:
+    if os.environ.get("ENABLE_DEMO_SEED") != "1":
+        raise SystemExit("Demo seed requires ENABLE_DEMO_SEED=1")
     logging.basicConfig(level=logging.INFO)
     # As duas configurações antes do engine: sem `AUDIT_HMAC_SECRET` válido o seed falha
     # sem abrir o banco e sem ecoar o valor.
     settings = get_settings()
+    target = make_url(settings.database_url.get_secret_value())
+    local_host = target.host in {"localhost", "127.0.0.1", "::1"}
+    compose_host = target.host == "postgres" and Path("/.dockerenv").is_file()
+    if (
+        target.query
+        or target.database not in {"casa_de_leiloes_dev", "casa_de_leiloes_test"}
+        or not (local_host or compose_host)
+    ):
+        raise SystemExit("Demo seed requires an authorized local database")
     audit_hmac_secret = (
         get_audit_settings().audit_hmac_secret.get_secret_value().encode("utf-8")
     )

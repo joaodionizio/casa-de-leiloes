@@ -19,6 +19,7 @@ def main() -> None:
         test_url = configure_test_environment()
         # No production configuration is needed for Alembic or the seed.
         os.environ.update(
+            ENABLE_DEMO_SEED="1",
             APP_ORIGIN="http://127.0.0.1:8765",
             SPA_DIST_DIR=str(Path(__file__).resolve().parents[2] / "frontend/dist"),
             JWT_SECRET=secrets.token_urlsafe(48),
@@ -34,7 +35,7 @@ def main() -> None:
     except SQLAlchemyError:
         raise SystemExit("Cannot prepare the isolated real-stack database.") from None
 
-    uvicorn.run("app.main:app", host="127.0.0.1", port=8765)
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8765, proxy_headers=False)
 
 
 if __name__ == "__main__":

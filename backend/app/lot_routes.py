@@ -3,7 +3,7 @@
 import logging
 import uuid
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Request, Response
 from sqlalchemy.orm import Session
 
 from app import lots as lot_domain
@@ -29,6 +29,7 @@ from app.lots import (
     ScheduleViolation,
     get_integrity_config,
 )
+from app.rate_limit import sensitive_limits
 from app.users import User
 
 logger = logging.getLogger("uvicorn.error")
@@ -60,6 +61,7 @@ def register_lot_routes(app: FastAPI) -> None:
     )
     def create(
         body: CreateLotRequest,
+        request: Request,
         response: Response,
         user: User = Depends(require_auctioneer),
         session: Session = Depends(get_session),
@@ -70,6 +72,7 @@ def register_lot_routes(app: FastAPI) -> None:
         # leitura da autenticação antes da AIC. Nenhuma transação fica aberta
         # durante a chamada externa, que leva até alguns segundos.
         auctioneer_id = user.id
+        sensitive_limits(request, session, str(auctioneer_id), "create-lot", 30)
         session.rollback()
 
         # Validação que não depende de `now` sai antes da AIC (não gasta a cota).

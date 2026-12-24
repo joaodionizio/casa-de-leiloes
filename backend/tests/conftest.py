@@ -160,7 +160,10 @@ def clean_users(db_engine: Engine, test_database_url: str) -> None:
             connection, make_url(test_database_url).database or ""
         )
         connection.execute(
-            text("TRUNCATE receipts, lot_settlements, bids, wallets, lots, users")
+            text(
+                "TRUNCATE auth_sessions, receipts, lot_settlements, "
+                "bids, wallets, lots, users"
+            )
         )
 
 
@@ -173,3 +176,12 @@ def clean_lots(db_engine: Engine, test_database_url: str) -> None:
             connection, make_url(test_database_url).database or ""
         )
         connection.execute(text("TRUNCATE receipts, lot_settlements, bids, lots"))
+
+
+@pytest.fixture(autouse=True)
+def isolate_rate_budgets(request, monkeypatch):
+    """Most suites exercise domain behavior. Dedicated tests exercise real limits."""
+    if not request.node.get_closest_marker("rate_limits"):
+        from app import rate_limit
+
+        monkeypatch.setattr(rate_limit, "enforce", lambda *args: None)

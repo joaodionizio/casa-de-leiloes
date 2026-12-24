@@ -16,6 +16,7 @@ secret() { python3 -c 'import secrets; print(secrets.token_urlsafe(48))'; }
 container=$(docker run --detach --pull=never --network "$network" \
   --publish 127.0.0.1::8000 \
   --env 'DATABASE_URL=postgresql://casa:casa_local_dev@postgres:5432/casa_de_leiloes_test' \
+  --env 'ENABLE_DEMO_SEED=1' \
   --env 'APP_ORIGIN=http://localhost:18765' \
   --env "JWT_SECRET=$(secret)" --env "AUDIT_HMAC_SECRET=$(secret)" \
   --env "PSEUDONYM_SECRET=$(secret)" "$image")

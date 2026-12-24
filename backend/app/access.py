@@ -24,6 +24,8 @@ from sqlalchemy.orm import Session
 from app import security
 from app.config import SessionConfig
 from app.db import get_session
+from app.errors import error_responses
+from app.sessions import active_session
 from app.users import User, UserRole
 
 # Um 401/403 de autenticação nunca deve ficar em cache.
@@ -54,8 +56,11 @@ def resolve_session_user(request: Request, session: Session) -> User | None:
         return None
     try:
         user_id = uuid.UUID(claims["sub"])
+        session_id = uuid.UUID(claims["jti"])
         role = UserRole(claims["role"])
     except (KeyError, ValueError, TypeError, AttributeError):
+        return None
+    if not active_session(session, session_id, user_id):
         return None
     user = session.get(User, user_id)
     if user is None or user.role != role:
@@ -139,6 +144,34 @@ def api_route(
 
     def decorator(endpoint: Callable[..., Any]) -> Callable[..., Any]:
         _declare_policy(endpoint, policy)
+        statuses = []
+        if path.startswith("/api/") and set(methods) & {
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+        }:
+            statuses.append(413)
+        if (
+            path in {"/api/auth/login", "/api/auth/register"}
+            or path.startswith("/api/catalog/")
+            or (
+                "POST" in methods
+                and path
+                in {
+                    "/api/lots",
+                    "/api/lots/{lot_id}/bids",
+                    "/api/lots/{lot_id}/cancel",
+                    "/api/wallet/deposit",
+                }
+            )
+        ):
+            statuses.extend([429, 503])
+        if statuses:
+            kwargs["responses"] = {
+                **error_responses(*statuses),
+                **kwargs.get("responses", {}),
+            }
         app.add_api_route(
             path,
             endpoint,

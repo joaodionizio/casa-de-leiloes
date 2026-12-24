@@ -18,6 +18,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Path, Query, Request, Response
 from pydantic import BaseModel, StringConstraints
+from sqlalchemy.orm import Session
 
 from app.access import NO_STORE, AccessPolicy, api_route
 from app.artic import (
@@ -27,7 +28,9 @@ from app.artic import (
     ArticClient,
     CatalogUnavailable,
 )
+from app.db import get_session
 from app.errors import CATALOG_UNAVAILABLE, error_response, error_responses
+from app.rate_limit import catalog_limits
 
 # Mesmo logger do uvicorn, para a mensagem aparecer no log do contêiner.
 logger = logging.getLogger("uvicorn.error")
@@ -132,7 +135,10 @@ def get_artwork(client: ArticClient, external_id: int) -> ArtworkLookup:
     return ArtworkLookup(LookupStatus.FOUND, _detail(artwork, artwork.image_id))
 
 
-def get_artic_client(request: Request) -> ArticClient:
+def get_artic_client(
+    request: Request, session: Session = Depends(get_session)
+) -> ArticClient:
+    catalog_limits(request, session)
     client: ArticClient = request.app.state.artic_client
     return client
 

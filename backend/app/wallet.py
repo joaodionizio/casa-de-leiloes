@@ -15,7 +15,7 @@ importa e roda sem `APP_ORIGIN`, sem `JWT_SECRET` e sem rede.
 import uuid
 from enum import StrEnum
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import (
     BigInteger,
@@ -33,6 +33,7 @@ from app.access import NO_STORE, AccessPolicy, api_route, require_bidder
 from app.db import Base, get_session
 from app.errors import BALANCE_LIMIT_EXCEEDED, error_response, error_responses
 from app.money import MAX_CENTS, Cents
+from app.rate_limit import sensitive_limits
 from app.users import User
 
 
@@ -229,13 +230,16 @@ def register_wallet_routes(app: FastAPI) -> None:
     )
     def deposit_to_own_wallet(
         body: DepositRequest,
+        request: Request,
         response: Response,
         user: User = Depends(require_bidder),
         session: Session = Depends(get_session),
     ) -> WalletResponse | Response:
         # Uma transação curta: trava a carteira, relê, valida o teto, atualiza e
         # confirma. Nenhuma chamada externa e nenhuma outra trava dentro dela.
-        outcome = deposit(session, user.id, body.amount_cents)
+        user_id = user.id
+        sensitive_limits(request, session, str(user_id), "deposit", 30)
+        outcome = deposit(session, user_id, body.amount_cents)
         if isinstance(outcome, DepositRefusal):
             session.rollback()  # libera a trava antes de responder
             return error_response(422, BALANCE_LIMIT_EXCEEDED, headers=NO_STORE)

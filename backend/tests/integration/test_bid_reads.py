@@ -388,7 +388,7 @@ def test_the_public_room_runs_one_read_only_statement_with_one_clock(
         assert forbidden not in upper
 
 
-def test_mine_runs_one_business_statement_after_the_authentication_select(
+def test_mine_runs_one_business_statement_after_session_and_user_checks(
     monkeypatch: pytest.MonkeyPatch,
     seeded: sessionmaker[Session],
     db_engine: Engine,
@@ -400,9 +400,10 @@ def test_mine_runs_one_business_statement_after_the_authentication_select(
         assert alice.get(mine(lot_id)).status_code == 200
 
     statements = [normalized(s).upper() for s in recorder.statements]
-    assert len(statements) == 2
-    assert "FROM USERS" in statements[0]
-    business = statements[1]
+    assert len(statements) == 3
+    assert "FROM AUTH_SESSIONS" in statements[0]
+    assert "FROM USERS" in statements[1]
+    business = statements[2]
     assert "COUNT(" in business and "LIMIT" in business
     for forbidden in ("FOR UPDATE", "INSERT", "UPDATE ", "DELETE", "HASH", "HMAC"):
         assert forbidden not in business
@@ -518,3 +519,18 @@ def test_responses_never_carry_private_keys_or_values(
         assert not any(value in text_body for value in private_values)
     for row in alice.get(room(lot_id)).json()["bids"]:
         assert ALIAS.match(row["bidder_alias"])
+
+
+def test_cross_account_queries_cannot_select_another_users_private_bids(
+    monkeypatch, seeded
+):
+    lot_id = live_lot(seeded)
+    assert hasattr(run_bid(seeded, lot_id, ALICE, 10_000), "sequence")
+    alice = client_for(monkeypatch, seeded)
+    bob = client_for(monkeypatch, seeded, OTHER_BIDDER_EMAIL)
+    own = alice.get(mine(lot_id)).json()
+    other = bob.get(mine(lot_id) + f"?user_id={ALICE}").json()
+    assert own["my_bid_count"] == 1
+    assert other["my_bid_count"] == 0
+    assert other["last_bid_cents"] is None
+    assert other["bidder_alias"] != own["bidder_alias"]
