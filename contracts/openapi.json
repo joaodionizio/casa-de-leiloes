@@ -340,6 +340,23 @@
         "title": "CurrentUser",
         "type": "object"
       },
+      "DepositConfirmation": {
+        "properties": {
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "wallet": {
+            "$ref": "#/components/schemas/WalletResponse"
+          }
+        },
+        "required": [
+          "amount_cents",
+          "wallet"
+        ],
+        "title": "DepositConfirmation",
+        "type": "object"
+      },
       "DepositRequest": {
         "additionalProperties": false,
         "description": "Corpo do depósito: só o valor. O dono é sempre o usuário da sessão.",
@@ -1237,6 +1254,17 @@
           "current_hash": {
             "title": "Current Hash",
             "type": "string"
+          },
+          "identity_commitment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Commitment"
           },
           "placed_at": {
             "format": "date-time",
@@ -3142,6 +3170,24 @@
     "/api/wallet/deposit": {
       "post": {
         "operationId": "deposit_to_own_wallet_api_wallet_deposit_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3163,6 +3209,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -3182,6 +3238,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "413": {
             "content": {
@@ -3225,6 +3291,76 @@
           }
         },
         "summary": "Deposit To Own Wallet"
+      }
+    },
+    "/api/wallet/deposits/{key}": {
+      "get": {
+        "operationId": "reconcile_deposit_api_wallet_deposits__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositConfirmation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Reconcile Deposit"
       }
     },
     "/health": {

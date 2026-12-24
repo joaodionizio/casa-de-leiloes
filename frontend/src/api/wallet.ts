@@ -77,13 +77,14 @@ export async function fetchWallet(signal?: AbortSignal): Promise<WalletReadResul
   return { ok: true, wallet: body }
 }
 
-export async function depositToWallet(amountCents: number): Promise<DepositResult> {
+export async function depositToWallet(amountCents: number, key?: string, signal?: AbortSignal): Promise<DepositResult> {
   const request: DepositRequest = { amount_cents: amountCents }
   let response: Response
   try {
     response = await apiFetch('/api/wallet/deposit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
+      signal,
       body: JSON.stringify(request),
     })
   } catch {
@@ -96,7 +97,9 @@ export async function depositToWallet(amountCents: number): Promise<DepositResul
   }
   // 5xx (ou qualquer resposta que não seja uma recusa conhecida do servidor): o
   // depósito pode ter sido gravado antes da falha.
-  if (response.status >= 500) return { ok: false, failure: 'ambiguous' }
+  if (response.status >= 500 || (response.status === 409 && errorCode(body) === 'idempotency_conflict')) {
+    return { ok: false, failure: 'ambiguous' }
+  }
   const code = errorCode(body)
   if (response.status === 422 && code === 'balance_limit_exceeded') {
     return { ok: false, failure: 'balance_limit' }
@@ -111,4 +114,27 @@ export async function depositToWallet(amountCents: number): Promise<DepositResul
   if (response.status >= 400) return { ok: false, failure: 'rejected' }
   // 1xx/2xx/3xx inesperado: não dá para afirmar nada.
   return { ok: false, failure: 'ambiguous' }
+}
+
+
+export type DepositLookup =
+  | { kind: 'confirmed'; amountCents: number; wallet: WalletResponse }
+  | { kind: 'missing' }
+  | { kind: 'unknown' }
+
+export async function lookupDeposit(key: string, signal?: AbortSignal): Promise<DepositLookup> {
+  try {
+    const response = await apiFetch(`/api/wallet/deposits/${encodeURIComponent(key)}`, { cache: 'no-store', signal })
+    if (response.status === 404) return { kind: 'missing' }
+    if (response.status !== 200) return { kind: 'unknown' }
+    const body = await readJson(response)
+    if (typeof body !== 'object' || body === null) return { kind: 'unknown' }
+    const result = body as Record<string, unknown>
+    if (!isNonNegativeSafeInteger(result.amount_cents) || result.amount_cents < 1 || !isWalletResponse(result.wallet)) {
+      return { kind: 'unknown' }
+    }
+    return { kind: 'confirmed', amountCents: result.amount_cents, wallet: result.wallet }
+  } catch {
+    return { kind: 'unknown' }
+  }
 }

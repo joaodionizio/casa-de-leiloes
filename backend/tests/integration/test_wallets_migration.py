@@ -267,7 +267,9 @@ def test_every_money_check_literal_matches_the_application_limit(
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     yield
     command.upgrade(alembic_config(test_database_url), "head")
     db_engine.dispose()

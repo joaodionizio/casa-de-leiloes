@@ -12,10 +12,11 @@ Este módulo não importa `app.lots`, `app.catalog`, `app.artic` nem `app.main`:
 importa e roda sem `APP_ORIGIN`, sem `JWT_SECRET` e sem rede.
 """
 
+import re
 import uuid
 from enum import StrEnum
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Header, Request, Response
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import (
     BigInteger,
@@ -200,6 +201,26 @@ def wallet_response(wallet: Wallet) -> WalletResponse:
     )
 
 
+KEY_PATTERN = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+)
+
+
+class DepositConfirmation(BaseModel):
+    amount_cents: int
+    wallet: WalletResponse
+
+
+def operation_wallet(operation) -> WalletResponse:
+    if operation.total_cents is None or operation.committed_cents is None:
+        raise RuntimeError("incomplete committed deposit")
+    return WalletResponse(
+        total_balance_cents=operation.total_cents,
+        committed_balance_cents=operation.committed_cents,
+        available_balance_cents=operation.total_cents - operation.committed_cents,
+    )
+
+
 def register_wallet_routes(app: FastAPI) -> None:
     @api_route(
         app,
@@ -226,12 +247,13 @@ def register_wallet_routes(app: FastAPI) -> None:
         methods=["POST"],
         policy=AccessPolicy.BIDDER,
         response_model=WalletResponse,
-        responses=error_responses(401, 403, 422),
+        responses=error_responses(400, 401, 403, 409, 422),
     )
     def deposit_to_own_wallet(
         body: DepositRequest,
         request: Request,
         response: Response,
+        idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
         user: User = Depends(require_bidder),
         session: Session = Depends(get_session),
     ) -> WalletResponse | Response:
@@ -239,6 +261,24 @@ def register_wallet_routes(app: FastAPI) -> None:
         # confirma. Nenhuma chamada externa e nenhuma outra trava dentro dela.
         user_id = user.id
         sensitive_limits(request, session, str(user_id), "deposit", 30)
+        if idempotency_key is not None:
+            from app.deposit_operations import DepositKeyConflict, apply_keyed_deposit
+
+            if not KEY_PATTERN.fullmatch(idempotency_key):
+                return error_response(400, "invalid_idempotency_key", headers=NO_STORE)
+            outcome = apply_keyed_deposit(
+                session, user_id, uuid.UUID(idempotency_key), body.amount_cents
+            )
+            if isinstance(outcome, DepositKeyConflict):
+                session.rollback()
+                return error_response(409, "idempotency_conflict", headers=NO_STORE)
+            if isinstance(outcome, DepositRefusal):
+                session.rollback()
+                return error_response(422, BALANCE_LIMIT_EXCEEDED, headers=NO_STORE)
+            result = operation_wallet(outcome)
+            session.commit()
+            response.headers["Cache-Control"] = "no-store"
+            return result
         outcome = deposit(session, user_id, body.amount_cents)
         if isinstance(outcome, DepositRefusal):
             session.rollback()  # libera a trava antes de responder
@@ -246,3 +286,27 @@ def register_wallet_routes(app: FastAPI) -> None:
         session.commit()
         response.headers["Cache-Control"] = "no-store"
         return wallet_response(outcome)
+
+    @api_route(
+        app,
+        "/api/wallet/deposits/{key}",
+        methods=["GET"],
+        policy=AccessPolicy.BIDDER,
+        response_model=DepositConfirmation,
+        responses=error_responses(401, 403, 404, 422),
+    )
+    def reconcile_deposit(
+        key: uuid.UUID,
+        response: Response,
+        user: User = Depends(require_bidder),
+        session: Session = Depends(get_session),
+    ) -> DepositConfirmation | Response:
+        from app.deposit_operations import read_deposit
+
+        operation = read_deposit(session, user.id, key)
+        if operation is None:
+            return error_response(404, "not_found", headers=NO_STORE)
+        response.headers["Cache-Control"] = "no-store"
+        return DepositConfirmation(
+            amount_cents=operation.amount_cents, wallet=operation_wallet(operation)
+        )

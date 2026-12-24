@@ -69,6 +69,8 @@ MESSAGES = {
     "unsupported_media_type": (
         "O corpo da requisição deve ser JSON (Content-Type: application/json)."
     ),
+    "invalid_idempotency_key": "A chave de idempotência é inválida.",
+    "idempotency_conflict": "Esta chave já foi usada com outro valor.",
     "payload_too_large": "O corpo da requisição excede o limite permitido.",
     "rate_limited": "Muitas tentativas. Tente novamente mais tarde.",
     "validation_error": "Os dados enviados são inválidos.",

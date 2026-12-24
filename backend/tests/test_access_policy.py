@@ -48,6 +48,7 @@ EXPECTED_POLICIES = {
     ("/api/lots/{lot_id}/receipt", "GET", "http"): AccessPolicy.PUBLIC,
     # Story 3.1: a carteira é só do licitante (leitura e depósito).
     ("/api/wallet", "GET", "http"): AccessPolicy.BIDDER,
+    ("/api/wallet/deposits/{key}", "GET", "http"): AccessPolicy.BIDDER,
     ("/api/wallet/deposit", "POST", "http"): AccessPolicy.BIDDER,
     # Story 3.4: só o licitante dá lance; o leiloeiro não.
     ("/api/lots/{lot_id}/bids", "POST", "http"): AccessPolicy.BIDDER,

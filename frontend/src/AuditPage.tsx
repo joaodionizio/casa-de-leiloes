@@ -46,12 +46,12 @@ export default function AuditPage({ lotId, navigated }: { lotId: string; navigat
               <div className="audit-event-summary"><strong>Lance {bid.sequence}</strong><span>{bid.bidder_alias}</span><strong>{formatCents(bid.amount_cents)}</strong></div>
               <time dateTime={bid.placed_at}>{formatDateTime(bid.placed_at)}</time>
               <details><summary>Detalhes técnicos do lance {bid.sequence}</summary>
-                <dl><dt>Versão canônica</dt><dd>{bid.canonical_version}</dd><dt>Timestamp canônico (UTC)</dt><dd>{bid.placed_at}</dd><dt>Hash anterior</dt><dd><code>{bid.previous_hash}</code></dd><dt>Hash atual</dt><dd><code>{bid.current_hash}</code></dd></dl>
+                <dl><dt>Versão canônica</dt><dd>{bid.canonical_version}</dd><dt>Timestamp canônico (UTC)</dt><dd>{bid.placed_at}</dd>{bid.identity_commitment && <><dt>Compromisso de identidade</dt><dd><code>{bid.identity_commitment}</code></dd></>}<dt>Hash anterior</dt><dd><code>{bid.previous_hash}</code></dd><dt>Hash atual</dt><dd><code>{bid.current_hash}</code></dd></dl>
               </details>
             </li>)}
           </ol>}
           <details className="audit-method"><summary>Como a integridade é verificada</summary>
-            <p>A representação canônica v1 usa JSON UTF-8, com chaves ordenadas e sem espaços: amount_cents, bidder_alias, lot_id, previous_hash, sequence, timestamp e v. placed_at é o timestamp canônico em UTC, com seis casas decimais e Z; canonical_version corresponde a v.</p>
+            <p>As versões canônicas usam JSON UTF-8, com chaves ordenadas e sem espaços: amount_cents, bidder_alias, lot_id, previous_hash, sequence, timestamp e v. Na versão 2, identity_commitment também integra o JSON. placed_at é o timestamp canônico em UTC, com seis casas decimais e Z; canonical_version corresponde a v.</p>
             <p>Cada hash é o SHA-256 dos bytes desse JSON. O hash anterior do primeiro lance contém 64 zeros. Os pseudônimos são os persistidos em cada lance.</p>
             <p>O servidor também valida a âncora HMAC, a quantidade, o hash final e os vínculos com o resultado e o comprovante persistidos. HMAC é uma validação interna do servidor, não uma prova pública independente.</p>
             <p>Hash final: <code>{data.final_hash}</code></p>

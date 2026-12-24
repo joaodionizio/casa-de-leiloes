@@ -5,12 +5,11 @@ import { fetchWallet } from './api/wallet'
 import type { WalletReadFailure, WalletResponse } from './api/wallet'
 import MoneyField from './MoneyField'
 import { formatCents, moneyErrorMessage, parseReaisToCents } from './money'
-import { pendingDepositOf, startDeposit, type DepositOutcome } from './walletDeposit'
+import { pendingDepositOf, savedIntentOf, reconcileDeposit, startDeposit, type DepositOutcome } from './walletDeposit'
 import {
   depositFailureNotice,
   depositSuccessText,
   failureBelongsToField,
-  rereadNotice,
   type WalletNotice,
 } from './walletFeedback'
 
@@ -102,6 +101,10 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
         setNotice({ kind: 'success', text: depositSuccessText(amountCents) })
         return
       }
+      if (outcome.kind === 'unresolved') {
+        setNotice({ kind: 'uncertain', text: 'O resultado ainda é desconhecido. Você pode reenviar a mesma operação com segurança.' })
+        return
+      }
       if (outcome.kind === 'uncertain') {
         const { reread } = outcome
         if (reread.ok) {
@@ -111,7 +114,10 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
           expiredRef.current()
           return
         }
-        setNotice(rereadNotice(reread))
+        setNotice({
+          kind: 'uncertain',
+          text: 'Não foi possível confirmar o depósito. Verifique a operação pela chave antes de continuar.',
+        })
         return
       }
       if (outcome.failure === 'unauthorized') {
@@ -144,6 +150,19 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
     }
   }, [owner, showOutcome])
 
+  function reconcile(resend = false) {
+    const entry = reconcileDeposit(owner, resend)
+    if (!entry) return
+    setPending(true)
+    entry.outcome.then(outcome => {
+      if (mountedRef.current) {
+        showOutcome(outcome, entry.amountCents)
+        // A confirmação pode conter o saldo histórico da operação.
+        if (outcome.kind === 'confirmed') setAttempt(count => count + 1)
+      }
+    })
+  }
+
   function retry() {
     setRead({ status: 'loading' })
     setAttempt((count) => count + 1)
@@ -159,7 +178,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pendingDepositOf(owner) !== null) return
+    if (pendingDepositOf(owner) !== null || savedIntentOf(owner)) return
     const parsed = parseReaisToCents(amountText)
     if (!parsed.ok) {
       setNotice(null)
@@ -227,6 +246,17 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
             </div>
           </dl>
 
+          {savedIntentOf(owner) && !pending && (
+            <div className="catalog-failure">
+              <p role="status">Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</p>
+              <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile()}>
+                Verificar depósito
+              </button>
+              <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
+                Reenviar com a mesma chave
+              </button>
+            </div>
+          )}
           <form
             className="wallet-deposit"
             aria-labelledby="wallet-deposit-title"
@@ -245,7 +275,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
               onChange={handleAmountChange}
               readOnly={pending}
             />
-            <button type="submit" className="button button-primary" disabled={pending}>
+            <button type="submit" className="button button-primary" disabled={pending || savedIntentOf(owner) !== null}>
               {pending ? 'Depositando…' : 'Depositar'}
             </button>
             {errorNotice !== null && (

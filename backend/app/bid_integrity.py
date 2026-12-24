@@ -53,6 +53,7 @@ class CanonicalBid:
     amount_cents: int
     timestamp: datetime
     previous_hash: str
+    identity_commitment: str | None
 
     def __init__(
         self,
@@ -64,11 +65,16 @@ class CanonicalBid:
         amount_cents=_MISSING,
         timestamp=_MISSING,
         previous_hash=_MISSING,
+        identity_commitment=None,
         **unexpected,
     ):
         if unexpected:
             raise ValueError("unexpected fields")
-        _integer("v", v, 1, 1)
+        _integer("v", v, 1, 2)
+        if v == 2:
+            _hash("identity_commitment", identity_commitment)
+        elif identity_commitment is not None:
+            raise ValueError("v1 has no identity commitment")
         _uuid("lot_id", lot_id)
         _integer("sequence", sequence, 1)
         if (
@@ -91,6 +97,7 @@ class CanonicalBid:
         object.__setattr__(self, "amount_cents", amount_cents)
         object.__setattr__(self, "timestamp", timestamp_utc)
         object.__setattr__(self, "previous_hash", previous_hash)
+        object.__setattr__(self, "identity_commitment", identity_commitment)
 
 
 @dataclass(frozen=True, kw_only=True, init=False)
@@ -161,17 +168,36 @@ def canonical_bid_bytes(bid: CanonicalBid) -> bytes:
     timestamp = (
         bid.timestamp.isoformat(timespec="microseconds").removesuffix("+00:00") + "Z"
     )
-    return _json_bytes(
+    payload = {
+        "v": bid.v,
+        "lot_id": str(bid.lot_id),
+        "sequence": bid.sequence,
+        "bidder_alias": bid.bidder_alias,
+        "amount_cents": bid.amount_cents,
+        "timestamp": timestamp,
+        "previous_hash": bid.previous_hash,
+    }
+    if bid.v == 2:
+        payload["identity_commitment"] = bid.identity_commitment
+    return _json_bytes(payload)
+
+
+def identity_commitment(
+    *, lot_id: UUID, sequence: int, user_id: UUID, audit_hmac_secret: bytes
+) -> str:
+    _uuid("lot_id", lot_id)
+    _uuid("user_id", user_id)
+    _integer("sequence", sequence, 1)
+    _secret("audit_hmac_secret", audit_hmac_secret)
+    payload = _json_bytes(
         {
-            "v": bid.v,
-            "lot_id": str(bid.lot_id),
-            "sequence": bid.sequence,
-            "bidder_alias": bid.bidder_alias,
-            "amount_cents": bid.amount_cents,
-            "timestamp": timestamp,
-            "previous_hash": bid.previous_hash,
+            "domain": "atrio.bid.identity.v2",
+            "lot_id": str(lot_id),
+            "sequence": sequence,
+            "user_id": str(user_id),
         }
     )
+    return hmac.new(audit_hmac_secret, payload, hashlib.sha256).hexdigest()
 
 
 def compute_bid_hash(bid: CanonicalBid) -> str:
@@ -229,3 +255,25 @@ def verify_bid_chain(records: tuple[VerifiableBid, ...], *, lot_id: UUID) -> boo
         previous_hash = record.current_hash
         sequence += 1
     return True
+
+
+def canonical_from_row(row, *, audit_hmac_secret: bytes) -> CanonicalBid:
+    """Rebuild the signed representation from the persisted private identity."""
+    commitment = None
+    if row.canonical_version == 2:
+        commitment = identity_commitment(
+            lot_id=row.lot_id,
+            sequence=row.sequence,
+            user_id=row.bidder_id,
+            audit_hmac_secret=audit_hmac_secret,
+        )
+    return CanonicalBid(
+        v=row.canonical_version,
+        lot_id=row.lot_id,
+        sequence=row.sequence,
+        bidder_alias=row.bidder_alias,
+        amount_cents=row.amount_cents,
+        timestamp=row.placed_at,
+        previous_hash=row.previous_hash,
+        identity_commitment=commitment,
+    )

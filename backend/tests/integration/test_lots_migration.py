@@ -303,7 +303,9 @@ def test_is_demo_defaults_to_false(db_engine: Engine, owner: uuid.UUID) -> None:
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     yield
     command.upgrade(alembic_config(test_database_url), "head")
     db_engine.dispose()

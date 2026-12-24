@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -21,8 +22,8 @@ from app import bids
 from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
-    CanonicalBid,
     VerifiableBid,
+    canonical_from_row,
     generate_bidder_alias,
     verify_anchor_hmac,
     verify_bid_chain,
@@ -176,15 +177,7 @@ def assert_authenticated(factory: sessionmaker[Session], lot_id: uuid.UUID) -> N
     rows = bid_rows(factory, lot_id)
     records = tuple(
         VerifiableBid(
-            bid=CanonicalBid(
-                v=row["canonical_version"],
-                lot_id=row["lot_id"],
-                sequence=row["sequence"],
-                bidder_alias=row["bidder_alias"],
-                amount_cents=row["amount_cents"],
-                timestamp=row["placed_at"],
-                previous_hash=row["previous_hash"],
-            ),
+            bid=canonical_from_row(SimpleNamespace(**row), audit_hmac_secret=audit),
             current_hash=row["current_hash"],
         )
         for row in rows

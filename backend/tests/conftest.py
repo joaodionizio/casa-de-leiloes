@@ -161,7 +161,8 @@ def clean_users(db_engine: Engine, test_database_url: str) -> None:
         )
         connection.execute(
             text(
-                "TRUNCATE auth_sessions, receipts, lot_settlements, "
+                "TRUNCATE deposit_operations, auth_sessions, receipts, "
+                "lot_settlements, "
                 "bids, wallets, lots, users"
             )
         )

@@ -7,7 +7,8 @@ export interface AuditBid {
   bidder_alias: string
   amount_cents: number
   placed_at: string
-  canonical_version: 1
+  canonical_version: 1 | 2
+  identity_commitment?: string | null
   previous_hash: string
   current_hash: string
 }
@@ -61,9 +62,10 @@ export function isAudit(value: unknown, lotId: string): value is Audit {
   if (value.integrity !== 'verified' || !integer(value.bid_count) || value.bid_count !== value.bids.length || !hash(value.final_hash)) return false
   let previous = GENESIS
   for (const [index, bid] of value.bids.entries()) {
-    if (!object(bid) || !keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash') ||
+    if (!object(bid) || !(keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash') ||
+      keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash identity_commitment')) ||
       bid.sequence !== index + 1 || !alias(bid.bidder_alias) || !integer(bid.amount_cents, 1) ||
-      !timestamp(bid.placed_at) || Date.parse(bid.placed_at) > Date.parse(value.as_of) || bid.canonical_version !== 1 ||
+      !timestamp(bid.placed_at) || Date.parse(bid.placed_at) > Date.parse(value.as_of) || !(bid.canonical_version === 1 ? bid.identity_commitment == null : bid.canonical_version === 2 && hash(bid.identity_commitment)) ||
       bid.previous_hash !== previous || !hash(bid.current_hash)) return false
     previous = bid.current_hash
   }

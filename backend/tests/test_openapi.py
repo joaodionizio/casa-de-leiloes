@@ -38,6 +38,7 @@ def test_docs_and_schema_live_under_api(api_only: TestClient) -> None:
         "/api/lots/{lot_id}",
         "/api/wallet",
         "/api/wallet/deposit",
+        "/api/wallet/deposits/{key}",
         "/api/me/wins",
         "/api/lots/{lot_id}/bids",
         "/api/lots/{lot_id}/bids/mine",
@@ -218,8 +219,8 @@ def test_lot_routes_come_after_the_catalog_routes(api_only: TestClient) -> None:
     # Story 3.1: a carteira vem depois dos lotes, imediatamente. Story 3.4: o lance
     # (`register_bid_routes`) vem depois da carteira. Story 5.1: a auditoria vem
     # depois dos lances e antes do cancelamento.
-    assert paths[-11:-8] == [LOTS_PATH, MINE_PATH, LOT_DETAIL_PATH]
-    assert paths[-8:-6] == [WALLET_PATH, DEPOSIT_PATH]
+    assert paths[-12:-9] == [LOTS_PATH, MINE_PATH, LOT_DETAIL_PATH]
+    assert paths[-9:-6] == [WALLET_PATH, DEPOSIT_PATH, "/api/wallet/deposits/{key}"]
     assert paths[-6] == "/api/me/wins"
     assert paths[-5:-3] == [BIDS_PATH, MY_BIDS_PATH]
     assert paths[-3] == AUDIT_PATH
@@ -250,6 +251,7 @@ def test_audit_schema_exposes_only_the_public_contract(api_only: TestClient) -> 
             "bids",
         },
         "PublicAuditBid": {
+            "identity_commitment",
             "sequence",
             "bidder_alias",
             "amount_cents",

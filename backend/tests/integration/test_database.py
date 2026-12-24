@@ -58,6 +58,7 @@ def test_test_database_is_at_head_with_the_expected_tables(
         "alembic_version",
         "auth_sessions",
         "bids",
+        "deposit_operations",
         "lot_settlements",
         "lots",
         "receipts",

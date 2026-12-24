@@ -602,3 +602,40 @@ def test_a_deposit_over_http_and_a_bid_over_http_do_not_lose_each_other(
     assert response.json()["total_balance_cents"] == 25_000
     assert wallet_row(seeded, BOB) == (25_000, 10_000)
     assert_invariants(seeded)
+
+
+@pytest.mark.parametrize("deposit_first", [False, True])
+def test_keyed_deposit_and_bid_serialize_on_wallet(
+    seeded: sessionmaker[Session], db_engine: Engine, deposit_first: bool
+) -> None:
+    from app.deposit_operations import DepositOperation, apply_keyed_deposit
+
+    set_wallet(seeded, BOB, 20_000)
+    lot_id = live_lot(seeded, starting_bid_cents=10_000)
+    key = uuid.uuid4()
+    outcome: list[Any] = []
+
+    def keyed(session: Session):
+        return apply_keyed_deposit(session, BOB, key, 5_000)
+
+    def second():
+        with seeded() as session:
+            result = (
+                hold_bid(session, lot_id, BOB, 10_000)
+                if deposit_first
+                else keyed(session)
+            )
+            session.commit()
+            return result
+
+    first = overlapped(
+        seeded,
+        db_engine,
+        keyed if deposit_first else lambda s: hold_bid(s, lot_id, BOB, 10_000),
+        lambda: thread_for(second, outcome, "keyed-deposit-and-bid"),
+        matcher=is_wallet_lock,
+    )
+    assert isinstance(first, DepositOperation if deposit_first else PlacedBid)
+    assert isinstance(outcome[0], PlacedBid if deposit_first else DepositOperation)
+    assert wallet_row(seeded, BOB) == (25_000, 10_000)
+    assert_invariants(seeded)

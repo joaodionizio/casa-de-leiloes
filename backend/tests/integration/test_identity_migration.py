@@ -6,7 +6,7 @@ from sqlalchemy import inspect
 from tests.db_guard import alembic_config
 
 
-def test_identity_migration_round_trip(test_database_url, db_engine):
+def test_identity_migration_round_trip(test_database_url, db_engine, clean_users):
     config = alembic_config(test_database_url)
     try:
         command.downgrade(config, "0007")

@@ -50,9 +50,11 @@ from app.bid_integrity import (
     AnchorState,
     CanonicalBid,
     VerifiableBid,
+    canonical_from_row,
     compute_anchor_hmac,
     compute_bid_hash,
     generate_bidder_alias,
+    identity_commitment,
     verify_anchor_hmac,
     verify_bid_chain,
 )
@@ -98,7 +100,7 @@ class Bid(Base):
             "previous_hash ~ '^[0-9a-f]{64}$'", name="previous_hash_format"
         ),
         CheckConstraint("current_hash ~ '^[0-9a-f]{64}$'", name="current_hash_format"),
-        CheckConstraint("canonical_version = 1", name="canonical_version"),
+        CheckConstraint("canonical_version IN (1, 2)", name="canonical_version"),
     )
 
     lot_id: Mapped[uuid.UUID] = mapped_column(
@@ -187,14 +189,8 @@ def authenticate_previous_state(
         )
         records = tuple(
             VerifiableBid(
-                bid=CanonicalBid(
-                    v=row.canonical_version,
-                    lot_id=row.lot_id,
-                    sequence=row.sequence,
-                    bidder_alias=row.bidder_alias,
-                    amount_cents=row.amount_cents,
-                    timestamp=row.placed_at,
-                    previous_hash=row.previous_hash,
+                bid=canonical_from_row(
+                    row, audit_hmac_secret=integrity.audit_hmac_secret
                 ),
                 current_hash=row.current_hash,
             )
@@ -331,9 +327,15 @@ def place_bid(
     )
     current_hash = compute_bid_hash(  # 15-16: o mesmo `now` do placed_at
         CanonicalBid(
-            v=1,
+            v=2,
             lot_id=lot_id,
             sequence=sequence,
+            identity_commitment=identity_commitment(
+                lot_id=lot_id,
+                sequence=sequence,
+                user_id=bidder_id,
+                audit_hmac_secret=integrity.audit_hmac_secret,
+            ),
             bidder_alias=alias,
             amount_cents=amount_cents,
             timestamp=now,
@@ -350,7 +352,7 @@ def place_bid(
             placed_at=now,
             previous_hash=authenticated.final_hash,
             current_hash=current_hash,
-            canonical_version=1,
+            canonical_version=2,
         )
     )
     session.flush()  # F2: INSERT bids

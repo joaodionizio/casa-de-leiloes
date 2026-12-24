@@ -74,7 +74,9 @@ def test_duplicate_email_is_refused(db_engine: Engine, clean_users: None) -> Non
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     """Garante que o banco _test volte a `head`, mesmo se o teste falhar."""
     yield
     command.upgrade(alembic_config(test_database_url), "head")
