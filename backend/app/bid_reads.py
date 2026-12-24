@@ -14,7 +14,7 @@ from sqlalchemy import and_, func, select, true
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
-from app import bids as bid_domain
+from app.bid_integrity import generate_bidder_alias
 from app.bid_rules import CurrentBid, LotBidState, minimum_bid_cents
 from app.bids import (
     ROOM_BID_LIMIT,
@@ -212,7 +212,7 @@ def read_my_bids(
     integrity: IntegrityConfig,
 ) -> MyLotBidsResponse | None:
     # Só o alias da sessão é calculado; aliases históricos nunca são recalculados.
-    alias = bid_domain.generate_bidder_alias(
+    alias = generate_bidder_alias(
         lot_id=lot_id, user_id=user_id, pseudonym_secret=integrity.pseudonym_secret
     )
     row = session.execute(my_bids_statement(lot_id, alias)).one_or_none()

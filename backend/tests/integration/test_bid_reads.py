@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import bids
+from app import bid_reads
 from app.bid_integrity import generate_bidder_alias
 from app.errors import MESSAGES
 from app.money import MAX_CENTS
@@ -438,13 +438,13 @@ def test_the_alias_generator_runs_only_for_the_session_user_on_mine(
     lot_id = live_lot(seeded)
     place_many(seeded, lot_id, 2)
     calls: list[uuid.UUID] = []
-    real = bids.generate_bidder_alias
+    real = bid_reads.generate_bidder_alias
 
     def spy(**kwargs):  # type: ignore[no-untyped-def]
         calls.append(kwargs["user_id"])
         return real(**kwargs)
 
-    monkeypatch.setattr(bids, "generate_bidder_alias", spy)
+    monkeypatch.setattr(bid_reads, "generate_bidder_alias", spy)
     anonymous = client_for(monkeypatch, seeded, None)
     alice = client_for(monkeypatch, seeded)
 
