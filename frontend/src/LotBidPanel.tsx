@@ -52,6 +52,7 @@ interface LotBidPanelProps {
   inputRef: RefObject<HTMLInputElement | null>
   onAmountChange: (value: string) => void
   onSubmit: () => void
+  unresolvedBid: boolean
   onRefresh: () => void
 }
 
@@ -185,7 +186,7 @@ function LotBidPanel(props: LotBidPanelProps) {
           Sua conta é de leiloeiro: você acompanha o lote, mas não dá lances.
         </p>
       )}
-      {viewer === 'bidder' && live && (
+      {viewer === 'bidder' && live && !props.unresolvedBid && (
         <BidForm
           amountText={props.amountText}
           fieldError={props.fieldError}

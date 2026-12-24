@@ -213,13 +213,21 @@ export function classifyBidResponse(status: number, body: unknown): BidResult {
   return { ok: false, failure: 'ambiguous' }
 }
 
-export async function placeBid(lotId: string, amountCents: number): Promise<BidResult> {
+export async function lookupBid(lotId: string, key: string): Promise<BidResult | null> {
+  const result = await fetchRead(
+    `/api/lots/${encodeURIComponent(lotId)}/bids/operations/${encodeURIComponent(key)}`,
+    undefined, isPlacedBidResponse,
+  )
+  return result.ok ? { ok: true, placed: result.data } : null
+}
+
+export async function placeBid(lotId: string, amountCents: number, key?: string): Promise<BidResult> {
   let response: Response
   try {
     const request: components['schemas']['PlaceBidRequest'] = { amount_cents: amountCents }
     response = await apiFetch(`/api/lots/${encodeURIComponent(lotId)}/bids`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
       body: JSON.stringify(request),
     })
   } catch {

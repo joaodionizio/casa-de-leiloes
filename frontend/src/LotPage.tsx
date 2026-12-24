@@ -43,7 +43,7 @@ function LotPage({
     detail, room, mine, wallet, mineFreshness, walletStale, anchor, zeroKey,
     overlay, sync, publicStale, refreshing, roomRound, mineRound,
     acceptedSyncFailed, notice, amountText, fieldError, submitting, amountRef,
-    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit,
+    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid,
   } = useLotRoomController({ lotId, viewer, owner, onSessionExpired })
 
   // Lote cancelado ao vivo: a tela inteira muda, então o foco vai para o título (que o
@@ -87,11 +87,18 @@ function LotPage({
     else navigate('/')
   }
 
+  const recovery = viewer === 'bidder' && unresolvedBid && !submitting && (
+    <div className="bid-notice bid-notice-uncertain" role="status">
+      <p>Há um envio de lance sem confirmação. Consulte o resultado antes de fazer outro lance.</p>
+      <button type="button" onClick={() => handleRecover()}>Consultar lance</button>{' '}
+      <button type="button" onClick={() => handleRecover(true)}>Reenviar a mesma tentativa</button>
+    </div>
+  )
   if (cancelled) {
-    return <LotPageFallback status="cancelled" lotId={lotId} headingRef={headingRef} onRetry={retry} />
+    return <>{recovery}<LotPageFallback status="cancelled" lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
   }
   if (detail.status !== 'ready') {
-    return <LotPageFallback status={detail.status} lotId={lotId} headingRef={headingRef} onRetry={retry} />
+    return <>{recovery}<LotPageFallback status={detail.status} lotId={lotId} headingRef={headingRef} onRetry={retry} /></>
   }
 
   const { lot } = detail.data
@@ -137,6 +144,7 @@ function LotPage({
       </p>
       <p><AppLink to={`/lots/${lotId}/audit`}>Consultar auditoria pública</AppLink></p>
       {roomData?.settlement?.outcome === 'sold' && <p><AppLink to={`/lots/${lotId}/receipt`}>Ver comprovante de arremate</AppLink></p>}
+      {recovery}
       <div className="lot-page-grid">
         {roomStatus}
         <div className="lot-page-art">
@@ -204,6 +212,7 @@ function LotPage({
               inputRef={amountRef}
               onAmountChange={handleAmountChange}
               onSubmit={handleSubmit}
+              unresolvedBid={unresolvedBid}
               onRefresh={refreshRoom}
             />
           )}

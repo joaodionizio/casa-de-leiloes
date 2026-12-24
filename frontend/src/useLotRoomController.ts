@@ -3,7 +3,7 @@ import { fetchBidRoom, fetchMyBids, publicSettlement, type BidRoom, type MyBids 
 import { fetchPublicLot, type PublicLotDetailResponse } from './api/publicLots'
 import { fetchWallet, type WalletResponse } from './api/wallet'
 import { ambiguousNotice, failureBelongsToField, refusalNotice, successText, type BidNotice } from './bidFeedback'
-import { bidToFollow, pendingBidOf, startBid, type PendingBid } from './bidSubmission'
+import { bidToFollow, pendingBidOf, recoverBid, savedBidIntent, startBid, type PendingBid } from './bidSubmission'
 import { consumeZero, endsAtKey, makeAnchor, type CountdownAnchor } from './countdown'
 import type { Loadable, Viewer } from './LotBidPanel'
 import {
@@ -558,9 +558,10 @@ export function useLotRoomController({
   const handleOutcome = useCallback(
     async (entry: PendingBid) => {
       const result = await entry.outcome
-      if (!mountedRef.current || cancelledRef.current || ownerRef.current !== entry.owner) return
+      if (!mountedRef.current || ownerRef.current !== entry.owner) return
       setSubmitting(false)
       submittingRef.current = false
+      if (cancelledRef.current) return
 
       if (result.ok) {
         const { placed } = result
@@ -665,11 +666,22 @@ export function useLotRoomController({
     void handleOutcome(entry)
   }
 
+  function handleRecover(resend = false) {
+    if (privateOwner === null || submittingRef.current) return
+    const entry = recoverBid(privateOwner, lotId, resend)
+    if (!entry) return
+    submittingRef.current = true
+    setSubmitting(true)
+    void handleOutcome(entry)
+  }
+
+  const unresolvedBid = privateOwner !== null && savedBidIntent(privateOwner, lotId) !== null
+
   return {
     connection, networkOffline, manualFresh, privatePending, cancelled,
     detail, room, mine, wallet, mineFreshness, walletStale, anchor, zeroKey,
     overlay, sync, publicStale, refreshing, roomRound, mineRound,
     acceptedSyncFailed, notice, amountText, fieldError, submitting, amountRef,
-    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit,
+    refreshRoom, retry, handleZero, handleAmountChange, handleSubmit, handleRecover, unresolvedBid,
   }
 }

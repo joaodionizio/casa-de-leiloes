@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { BidResult } from './api/bids.ts'
-import { bidToFollow, pendingBidOf, startBid } from './bidSubmission.ts'
+import { bidToFollow, pendingBidOf, recoverBid, savedBidIntent, startBid } from './bidSubmission.ts'
 import { parseReaisToCents } from './money.ts'
 
 const LOT = '2d484387-2509-5e8e-2c43-22f9981972eb'
@@ -69,6 +69,37 @@ test('uma falha inesperada do envio vira ambígua e libera a barreira', async ()
   assert.ok(entry)
   assert.deepEqual(await entry.outcome, { ok: false, failure: 'ambiguous' })
   assert.equal(pendingBidOf('d@x', LOT), null)
+})
+
+test('uma tentativa ambígua mantém a chave e só reenvia por ação explícita', async () => {
+  let key = ''
+  const entry = startBid('recovery@x', LOT, 5000, '50,00', async (_lot, _amount, supplied) => {
+    key = supplied ?? ''
+    return { ok: false, failure: 'ambiguous' }
+  })
+  assert.ok(entry)
+  await entry.outcome
+  assert.equal(savedBidIntent('recovery@x', LOT)?.key, key)
+  assert.equal(startBid('recovery@x', LOT, 6000, '60,00'), null)
+  const original = globalThis.fetch
+  const calls: Array<{ path: string; method?: string; key: string | null }> = []
+  globalThis.fetch = async (input, init) => {
+    calls.push({ path: String(input), method: init?.method, key: new Headers(init?.headers).get('Idempotency-Key') })
+    return new Response('{}', { status: 404 })
+  }
+  try {
+    const check = recoverBid('recovery@x', LOT)
+    assert.ok(check)
+    assert.deepEqual(await check.outcome, { ok: false, failure: 'ambiguous' })
+    assert.equal(calls.length, 1)
+    const retry = recoverBid('recovery@x', LOT, true)
+    assert.ok(retry)
+    await retry.outcome
+    assert.equal(calls[2].method, 'POST')
+    assert.equal(calls[2].key, key)
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
 test('a montagem acompanha a entrada capturada mesmo depois de o registro liberá-la', async () => {
