@@ -382,3 +382,59 @@ def test_create_app_fails_without_the_integrity_secrets(
     )
     with pytest.raises(ValidationError):
         create_app(app_origin="https://casa.example", jwt_secret=JWT_SECRET_OK)
+
+
+@pytest.mark.parametrize(
+    "raw,active",
+    [
+        ('{"bad": "short"}', "bad"),
+        ('{"legacy": "' + "x" * 32 + '"}', "legacy"),
+        ('{"bad id": "' + "x" * 32 + '"}', "bad id"),
+        ('{"next": "' + "x" * 32 + '"}', "missing"),
+        ('{"next": "' + "x" * 32 + '", "next": "' + "y" * 32 + '"}', "next"),
+        ("not-json-secret", "legacy"),
+    ],
+)
+def test_invalid_audit_key_ring_fails_without_disclosing_input(raw, active):
+    settings = IntegritySettings(
+        _env_file=None,
+        audit_hmac_secret=AUDIT_OK,
+        pseudonym_secret=PSEUDONYM_OK,
+        audit_hmac_keys=raw,
+        audit_active_key_id=active,
+    )
+    with pytest.raises(ValueError) as error:
+        integrity_config(settings, SecretStr("j" * 32))
+    assert raw not in str(error.value)
+
+
+def test_active_key_ring_keeps_legacy_and_hides_material():
+    import json
+
+    settings = IntegritySettings(
+        _env_file=None,
+        audit_hmac_secret=AUDIT_OK,
+        pseudonym_secret=PSEUDONYM_OK,
+        audit_hmac_keys=json.dumps({"next": "n" * 32}),
+        audit_active_key_id="next",
+    )
+    config = integrity_config(settings, SecretStr("j" * 32))
+    assert config.audit_key(None) == AUDIT_OK.encode()
+    assert config.audit_signing_key == b"n" * 32
+    assert "nnnn" not in repr(config)
+    with pytest.raises(ValueError, match="unknown"):
+        config.audit_key("missing")
+
+
+def test_seed_resolves_the_active_audit_key_without_other_secrets():
+    import json
+
+    from app.config import audit_signing_key
+
+    settings = AuditSettings(
+        _env_file=None,
+        audit_hmac_secret=AUDIT_OK,
+        audit_hmac_keys=json.dumps({"next": "n" * 32}),
+        audit_active_key_id="next",
+    )
+    assert audit_signing_key(settings) == ("next", b"n" * 32)

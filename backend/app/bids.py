@@ -37,6 +37,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     SmallInteger,
+    String,
     Text,
     UniqueConstraint,
     select,
@@ -50,12 +51,9 @@ from app.bid_integrity import (
     AnchorState,
     CanonicalBid,
     VerifiableBid,
-    canonical_from_row,
     compute_anchor_hmac,
     compute_bid_hash,
-    generate_bidder_alias,
     identity_commitment,
-    verify_anchor_hmac,
     verify_bid_chain,
 )
 from app.bid_rules import (
@@ -68,6 +66,12 @@ from app.bid_rules import (
 )
 from app.config import IntegrityConfig
 from app.db import Base
+from app.integrity_keys import (
+    active_alias,
+    canonical_for_row,
+    matching_aliases,
+    verify_stored_anchor,
+)
 from app.lot_time import LotPhase
 from app.lots import database_now, lock_lot
 from app.money import MAX_CENTS, Cents
@@ -118,6 +122,7 @@ class Bid(Base):
     previous_hash: Mapped[str] = mapped_column(Text)
     current_hash: Mapped[str] = mapped_column(Text)
     canonical_version: Mapped[int] = mapped_column(SmallInteger)
+    audit_key_id: Mapped[str | None] = mapped_column(String(32))
 
 
 # --- gate: autentica o estado anterior antes de qualquer regra (P1, P2, S-01) ---
@@ -165,6 +170,7 @@ def read_history(session: Session, lot_id: uuid.UUID) -> Sequence[Row[Any]]:
             Bid.previous_hash,
             Bid.current_hash,
             Bid.canonical_version,
+            Bid.audit_key_id,
         )
         .where(Bid.lot_id == lot_id)
         .order_by(Bid.sequence)
@@ -189,17 +195,15 @@ def authenticate_previous_state(
         )
         records = tuple(
             VerifiableBid(
-                bid=canonical_from_row(
-                    row, audit_hmac_secret=integrity.audit_hmac_secret
-                ),
+                bid=canonical_for_row(row, integrity),
                 current_hash=row.current_hash,
             )
             for row in rows
         )
         # Os dois resultados antes de combinar (3.3, §9.1).
         chain_ok = verify_bid_chain(records, lot_id=lot_id)
-        anchor_ok = verify_anchor_hmac(
-            state, lot.anchor_hmac, audit_hmac_secret=integrity.audit_hmac_secret
+        anchor_ok = verify_stored_anchor(
+            state, lot.anchor_hmac, getattr(lot, "anchor_key_id", None), integrity
         )
     except ValueError:
         return IntegrityConflict(IntegrityFailure.MALFORMED_STATE)
@@ -222,12 +226,8 @@ def authenticate_previous_state(
         or lot.current_bid_cents != last.amount_cents
         or lot.current_leader_id is None
         or lot.current_leader_id != rows[-1].bidder_id
-        or generate_bidder_alias(
-            lot_id=lot_id,
-            user_id=lot.current_leader_id,
-            pseudonym_secret=integrity.pseudonym_secret,
-        )
-        != last.bidder_alias
+        or last.bidder_alias
+        not in matching_aliases(lot_id, lot.current_leader_id, integrity)
     ):
         return IntegrityConflict(IntegrityFailure.OPERATIONAL_MISMATCH)
     return AuthenticatedLot(
@@ -322,8 +322,15 @@ def place_bid(
     session.flush()  # F1: UPDATE wallets
 
     sequence = authenticated.bid_count + 1  # 13: a contagem autenticada, não o máximo
-    alias = generate_bidder_alias(  # 14
-        lot_id=lot_id, user_id=bidder_id, pseudonym_secret=integrity.pseudonym_secret
+    # Preserve an existing participant's alias across pseudonym key rotation.
+    aliases = matching_aliases(lot_id, bidder_id, integrity)
+    alias = next(
+        (
+            row.bidder_alias
+            for row in reversed(rows)
+            if row.bidder_id == bidder_id and row.bidder_alias in aliases
+        ),
+        active_alias(lot_id, bidder_id, integrity),
     )
     current_hash = compute_bid_hash(  # 15-16: o mesmo `now` do placed_at
         CanonicalBid(
@@ -334,7 +341,7 @@ def place_bid(
                 lot_id=lot_id,
                 sequence=sequence,
                 user_id=bidder_id,
-                audit_hmac_secret=integrity.audit_hmac_secret,
+                audit_hmac_secret=integrity.audit_signing_key,
             ),
             bidder_alias=alias,
             amount_cents=amount_cents,
@@ -353,13 +360,14 @@ def place_bid(
             previous_hash=authenticated.final_hash,
             current_hash=current_hash,
             canonical_version=2,
+            audit_key_id=integrity.audit_active_key_id,
         )
     )
     session.flush()  # F2: INSERT bids
 
     anchor_hmac = compute_anchor_hmac(  # 17: sobre o estado novo, só depois do gate
         AnchorState(v=1, lot_id=lot_id, bid_count=sequence, final_hash=current_hash),
-        audit_hmac_secret=integrity.audit_hmac_secret,
+        audit_hmac_secret=integrity.audit_signing_key,
     )
     # 11-12 e 17: o lote só muda aqui, de uma vez; `ends_at` só se houve extensão.
     lot.current_bid_cents = amount_cents
@@ -367,6 +375,7 @@ def place_bid(
     lot.bid_count = sequence
     lot.final_hash = current_hash
     lot.anchor_hmac = anchor_hmac
+    lot.anchor_key_id = integrity.audit_active_key_id
     if accepted.anti_sniping_applied:
         lot.ends_at = accepted.ends_at
     session.flush()  # F3: um UPDATE lots

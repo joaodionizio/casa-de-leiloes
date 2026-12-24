@@ -237,6 +237,7 @@ class Lot(Base):
         Text, server_default=text(f"'{GENESIS_HASH}'")
     )
     anchor_hmac: Mapped[str | None] = mapped_column(Text)
+    anchor_key_id: Mapped[str | None] = mapped_column(String(32))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -344,6 +345,7 @@ def create_lot(
     auctioneer_id: uuid.UUID,
     now: datetime,
     audit_hmac_secret: bytes,
+    audit_key_id: str | None = None,
     is_demo: bool = False,
 ) -> Lot | ScheduleViolation:
     """Aplica a regra de horário e grava o lote, já com a âncora vazia assinada
@@ -376,6 +378,7 @@ def create_lot(
         bid_count=0,
         final_hash=GENESIS_HASH,
         anchor_hmac=anchor_hmac,
+        anchor_key_id=audit_key_id,
     )
     session.add(lot)
     session.flush()

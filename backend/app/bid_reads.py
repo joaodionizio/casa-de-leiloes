@@ -14,7 +14,6 @@ from sqlalchemy import and_, func, select, true
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
-from app.bid_integrity import generate_bidder_alias
 from app.bid_rules import CurrentBid, LotBidState, minimum_bid_cents
 from app.bids import (
     ROOM_BID_LIMIT,
@@ -25,6 +24,7 @@ from app.bids import (
     PublicSettlement,
 )
 from app.config import IntegrityConfig
+from app.integrity_keys import active_alias, matching_aliases
 from app.lot_time import lot_phase
 from app.lots import Lot, _clock_cte
 
@@ -185,10 +185,13 @@ def read_public_room(
     )
 
 
-def my_bids_statement(lot_id: uuid.UUID, bidder_alias: str) -> Select[Any]:
+def my_bids_statement(
+    lot_id: uuid.UUID, bidder_alias: str | tuple[str, ...]
+) -> Select[Any]:
     """Um statement de negócio: existência do lote, contagem completa e valor do maior
     `sequence` do próprio alias. Não materializa o histórico."""
-    mine = (Bid.lot_id == Lot.id, Bid.bidder_alias == bidder_alias)
+    aliases = (bidder_alias,) if isinstance(bidder_alias, str) else bidder_alias
+    mine = (Bid.lot_id == Lot.id, Bid.bidder_alias.in_(aliases))
     count = select(func.count()).select_from(Bid).where(*mine).scalar_subquery()
     last = (
         select(Bid.amount_cents)
@@ -199,9 +202,18 @@ def my_bids_statement(lot_id: uuid.UUID, bidder_alias: str) -> Select[Any]:
     )
     # Sem JOIN: aqui o `WHERE` é o correto, e o lote cancelado (Story 3.6, D3) vira
     # zero linhas, isto é, 404.
-    return select(count.label("my_bid_count"), last.label("last_bid_cents")).where(
-        Lot.id == lot_id, Lot.cancelled_at.is_(None)
+    last_alias = (
+        select(Bid.bidder_alias)
+        .where(*mine)
+        .order_by(Bid.sequence.desc())
+        .limit(1)
+        .scalar_subquery()
     )
+    return select(
+        count.label("my_bid_count"),
+        last.label("last_bid_cents"),
+        last_alias.label("last_alias"),
+    ).where(Lot.id == lot_id, Lot.cancelled_at.is_(None))
 
 
 def read_my_bids(
@@ -211,15 +223,12 @@ def read_my_bids(
     user_id: uuid.UUID,
     integrity: IntegrityConfig,
 ) -> MyLotBidsResponse | None:
-    # Só o alias da sessão é calculado; aliases históricos nunca são recalculados.
-    alias = generate_bidder_alias(
-        lot_id=lot_id, user_id=user_id, pseudonym_secret=integrity.pseudonym_secret
-    )
-    row = session.execute(my_bids_statement(lot_id, alias)).one_or_none()
+    aliases = matching_aliases(lot_id, user_id, integrity)
+    row = session.execute(my_bids_statement(lot_id, aliases)).one_or_none()
     if row is None:
         return None
     return MyLotBidsResponse(
-        bidder_alias=alias,
+        bidder_alias=row.last_alias or active_alias(lot_id, user_id, integrity),
         my_bid_count=row.my_bid_count,
         last_bid_cents=row.last_bid_cents,
     )

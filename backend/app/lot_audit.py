@@ -22,15 +22,13 @@ from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
     VerifiableBid,
-    canonical_from_row,
-    identity_commitment,
-    verify_anchor_hmac,
     verify_bid_chain,
 )
 from app.bids import Bid, PublicSettlement
 from app.config import IntegrityConfig
 from app.db import get_session
 from app.errors import error_response, error_responses
+from app.integrity_keys import canonical_for_row, verify_stored_anchor
 from app.lot_settlement import LotSettlement, Receipt, _structural_conflict
 from app.lot_time import lot_phase
 from app.lots import Lot, _clock_cte, get_integrity_config
@@ -112,16 +110,14 @@ def _verified(lot, bids, settlement, receipt, as_of, integrity):
         )
         records = tuple(
             VerifiableBid(
-                bid=canonical_from_row(
-                    b, audit_hmac_secret=integrity.audit_hmac_secret
-                ),
+                bid=canonical_for_row(b, integrity),
                 current_hash=b.current_hash,
             )
             for b in bids
         )
         chain_ok = verify_bid_chain(records, lot_id=lot.id)
-        anchor_ok = verify_anchor_hmac(
-            state, lot.anchor_hmac, audit_hmac_secret=integrity.audit_hmac_secret
+        anchor_ok = verify_stored_anchor(
+            state, lot.anchor_hmac, getattr(lot, "anchor_key_id", None), integrity
         )
         phase = lot_phase(lot.starts_at, lot.ends_at, as_of)
     except ValueError:
@@ -211,14 +207,9 @@ def read_audit(session: Session, lot_id: uuid.UUID, integrity: IntegrityConfig):
                     for name in PublicAuditBid.model_fields
                     if name != "identity_commitment"
                 },
-                identity_commitment=identity_commitment(
-                    lot_id=bid.lot_id,
-                    sequence=bid.sequence,
-                    user_id=bid.bidder_id,
-                    audit_hmac_secret=integrity.audit_hmac_secret,
-                )
-                if bid.canonical_version == 2
-                else None,
+                identity_commitment=canonical_for_row(
+                    bid, integrity
+                ).identity_commitment,
             )
             for bid in bids
         ],

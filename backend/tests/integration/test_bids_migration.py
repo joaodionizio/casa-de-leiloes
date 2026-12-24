@@ -106,7 +106,7 @@ def insert_bid(seeded: sessionmaker[Session], row: dict[str, Any]) -> None:
 def test_lots_gets_the_five_columns_after_the_existing_ones(db_engine: Engine) -> None:
     columns = {c["name"]: c for c in inspect(db_engine).get_columns("lots")}
 
-    assert list(columns) == LOT_COLUMNS
+    assert list(columns) == [*LOT_COLUMNS, "anchor_key_id"]
     # A 0006 (Story 3.6) acrescenta `cancelled_at` depois destas cinco.
     assert LOT_COLUMNS[-6:-1] == NEW_LOT_COLUMNS
     for name in ("current_bid_cents", "current_leader_id", "anchor_hmac"):
@@ -177,8 +177,9 @@ def test_bids_has_the_agreed_columns_types_and_no_defaults(db_engine: Engine) ->
             ).all()
         )
 
-    assert list(columns) == BID_COLUMNS
-    assert all(column["nullable"] is False for column in columns.values())
+    assert list(columns) == [*BID_COLUMNS, "audit_key_id"]
+    assert columns["audit_key_id"]["nullable"] is True
+    assert all(columns[name]["nullable"] is False for name in BID_COLUMNS)
     # Sem default: `placed_at` é o instante do passo 3, nunca gerado pelo banco.
     assert all(column["default"] is None for column in columns.values())
     assert types == {
@@ -191,6 +192,7 @@ def test_bids_has_the_agreed_columns_types_and_no_defaults(db_engine: Engine) ->
         "previous_hash": "text",
         "current_hash": "text",
         "canonical_version": "smallint",
+        "audit_key_id": "character varying",
     }
 
 
@@ -207,6 +209,7 @@ def test_bids_constraint_names_and_keys_are_exact(db_engine: Engine) -> None:
     assert unique["column_names"] == ["lot_id", "previous_hash"]
     assert sorted(c["name"] for c in inspector.get_check_constraints("bids")) == [
         "ck_bids_amount_range",
+        "ck_bids_audit_key_id_format",
         "ck_bids_bidder_alias_format",
         "ck_bids_canonical_version",
         "ck_bids_current_hash_format",

@@ -21,7 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.bid_integrity import GENESIS_HASH, AnchorState, verify_anchor_hmac
+from app.bid_integrity import GENESIS_HASH, AnchorState
 from app.bids import (
     IntegrityConflict,
     IntegrityFailure,
@@ -30,6 +30,7 @@ from app.bids import (
 )
 from app.config import IntegrityConfig
 from app.db import Base
+from app.integrity_keys import verify_stored_anchor
 from app.lots import Lot, database_now, lock_lot
 from app.money import MAX_CENTS
 from app.wallet import lock_wallet
@@ -314,7 +315,7 @@ def prepare_settlement(
             or settlement.anchor_hmac != lot.anchor_hmac
         ):
             return IntegrityConflict(IntegrityFailure.SETTLEMENT_MISMATCH)
-        if not verify_anchor_hmac(
+        if not verify_stored_anchor(
             AnchorState(
                 v=1,
                 lot_id=lot_id,
@@ -322,7 +323,8 @@ def prepare_settlement(
                 final_hash=settlement.final_hash,
             ),
             settlement.anchor_hmac,
-            audit_hmac_secret=integrity.audit_hmac_secret,
+            getattr(lot, "anchor_key_id", None),
+            integrity,
         ):
             return IntegrityConflict(IntegrityFailure.SETTLEMENT_MISMATCH)
         if rows:

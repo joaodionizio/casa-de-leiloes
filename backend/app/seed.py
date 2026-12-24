@@ -29,7 +29,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from app.config import get_audit_settings, get_settings
+from app.config import audit_signing_key, get_audit_settings, get_settings
 from app.db import create_db_engine, create_session_factory
 from app.lots import (
     ArtworkSnapshot,
@@ -131,7 +131,13 @@ def acquire_seed_lock(session: Session) -> None:
     session.execute(select(func.pg_advisory_xact_lock(SEED_ADVISORY_LOCK_KEY)))
 
 
-def seed_demo_lot(session: Session, now: datetime, *, audit_hmac_secret: bytes) -> bool:
+def seed_demo_lot(
+    session: Session,
+    now: datetime,
+    *,
+    audit_hmac_secret: bytes,
+    audit_key_id: str | None = None,
+) -> bool:
     """Cria um lote demo se não houver um realmente aberto; devolve se criou.
 
     "Aberto" (Q4 + P3) = `is_demo`, `ends_at > now`, `anchor_hmac` não nulo e não
@@ -164,6 +170,7 @@ def seed_demo_lot(session: Session, now: datetime, *, audit_hmac_secret: bytes) 
         auctioneer_id=DEMO_AUCTIONEER_ID,
         now=now,
         audit_hmac_secret=audit_hmac_secret,
+        audit_key_id=audit_key_id,
         is_demo=True,
     )
     if isinstance(result, ScheduleViolation):
@@ -172,7 +179,9 @@ def seed_demo_lot(session: Session, now: datetime, *, audit_hmac_secret: bytes) 
     return True
 
 
-def run_seed(session: Session, *, audit_hmac_secret: bytes) -> tuple[int, bool]:
+def run_seed(
+    session: Session, *, audit_hmac_secret: bytes, audit_key_id: str | None = None
+) -> tuple[int, bool]:
     """Uma transação para usuários, carteiras e lote; não faz commit. A trava é o
     primeiro statement; o instante do banco é lido depois dela (análogo ao AD-6) e
     decide tudo: "existe demo aberto?", `starts_at`, `created_at` e a base de
@@ -183,7 +192,9 @@ def run_seed(session: Session, *, audit_hmac_secret: bytes) -> tuple[int, bool]:
     # nem no log: o log do seed só afirma o que já foi confirmado pelo commit.
     ensure_wallets(session)
     now = database_now(session)
-    created = seed_demo_lot(session, now, audit_hmac_secret=audit_hmac_secret)
+    created = seed_demo_lot(
+        session, now, audit_hmac_secret=audit_hmac_secret, audit_key_id=audit_key_id
+    )
     return users, created
 
 
@@ -203,13 +214,13 @@ def main() -> None:
         or not (local_host or compose_host)
     ):
         raise SystemExit("Demo seed requires an authorized local database")
-    audit_hmac_secret = (
-        get_audit_settings().audit_hmac_secret.get_secret_value().encode("utf-8")
-    )
+    audit_key_id, audit_hmac_secret = audit_signing_key(get_audit_settings())
     engine = create_db_engine(settings.database_url.get_secret_value())
     try:
         with create_session_factory(engine)() as session:
-            inserted, created = run_seed(session, audit_hmac_secret=audit_hmac_secret)
+            inserted, created = run_seed(
+                session, audit_hmac_secret=audit_hmac_secret, audit_key_id=audit_key_id
+            )
             session.commit()  # libera a trava consultiva
     finally:
         engine.dispose()

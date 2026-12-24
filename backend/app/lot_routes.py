@@ -100,7 +100,8 @@ def register_lot_routes(app: FastAPI) -> None:
             terms=body,
             auctioneer_id=auctioneer_id,
             now=now,
-            audit_hmac_secret=integrity.audit_hmac_secret,
+            audit_hmac_secret=integrity.audit_signing_key,
+            audit_key_id=integrity.audit_active_key_id,
         )
         if isinstance(result, ScheduleViolation):
             session.rollback()

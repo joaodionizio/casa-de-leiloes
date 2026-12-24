@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from app import bids
+from app import integrity_keys
 from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
@@ -142,13 +142,13 @@ def test_only_the_alias_of_the_current_leader_is_recomputed(
     rows = chain([USER_A, USER_B, USER_A, USER_B])
     lot = lot_for(rows)
     calls: list[uuid.UUID] = []
-    real = bids.generate_bidder_alias
+    real = integrity_keys.generate_bidder_alias
 
     def spy(**kwargs: Any) -> str:
         calls.append(kwargs["user_id"])
         return real(**kwargs)
 
-    monkeypatch.setattr(bids, "generate_bidder_alias", spy)
+    monkeypatch.setattr(integrity_keys, "generate_bidder_alias", spy)
 
     assert isinstance(gate(lot, rows), AuthenticatedLot)
     assert calls == [USER_B]  # nenhum alias histórico
