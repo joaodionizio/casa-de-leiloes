@@ -104,6 +104,8 @@ def test_messages_are_the_fixed_portuguese_catalog() -> None:
         "unsupported_media_type": (
             "O corpo da requisição deve ser JSON (Content-Type: application/json)."
         ),
+        "payload_too_large": "O corpo da requisição excede o limite permitido.",
+        "rate_limited": "Muitas tentativas. Tente novamente mais tarde.",
         "validation_error": "Os dados enviados são inválidos.",
         "internal_error": "Erro interno. Tente novamente mais tarde.",
         "csrf_origin_missing": "Não foi possível verificar a origem da requisição.",

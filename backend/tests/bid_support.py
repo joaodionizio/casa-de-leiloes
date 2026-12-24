@@ -485,6 +485,8 @@ def statement_log(engine: Engine) -> Iterator[StatementLog]:
 def kind_of(statement: str) -> str | None:
     """Os statements do serviço de lance, por tipo; qualquer outro vira `None`."""
     upper = statement.upper()
+    if "FROM AUTH_SESSIONS" in upper or "REQUEST_LIMITS" in upper:
+        return None
     if upper.startswith("SELECT") and "CLOCK_TIMESTAMP" in upper:
         return "clock"
     if upper.startswith("SELECT") and "FROM LOTS" in upper and "FOR UPDATE" in upper:

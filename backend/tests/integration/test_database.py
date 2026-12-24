@@ -56,10 +56,12 @@ def test_test_database_is_at_head_with_the_expected_tables(
     assert version == head
     assert sorted(tables) == [
         "alembic_version",
+        "auth_sessions",
         "bids",
         "lot_settlements",
         "lots",
         "receipts",
+        "request_limits",
         "users",
         "wallets",
     ]
