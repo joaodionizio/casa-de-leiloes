@@ -245,3 +245,10 @@ programáticas. Não autorizei alteração de domínio, contratos, produção ou
 deploy. A execução completa com PostgreSQL e navegador continua condicionada
 à disponibilidade de infraestrutura local; a criação da branch e o commit
 dependem de acesso de escrita aos metadados Git.
+
+## ÁTRIO 2.0 — Fase 5
+
+Autorizei a execução das seis entregas de arquitetura frontend. Usei Codex para
+auditar responsabilidades, separar o ciclo de sessão, proteger a recuperação de
+operações entre abas e documentar o inventário para a futura fase visual.
+Mantive os contratos, a interface e as regras financeiras existentes.

@@ -1171,3 +1171,13 @@ usam a chave histórica `legacy`. A configuração mantém chaves anteriores par
 verificar compromissos e preserva aliases existentes durante a rotação de
 pseudônimos. A migration 0010 é aditiva e protege o downgrade quando há IDs
 não legados. Esta decisão substitui a limitação de rotação descrita na AD-33.
+
+### Registro da Fase 5 — arquitetura frontend
+
+Mantive React, TypeScript, Vite e a organização por responsabilidade existente.
+Extraí o ciclo de sessão do shell e adotei um registro local de tentativas financeiras
+com reserva entre abas e recuperação explícita. Preservei apiFetch, validadores,
+contratos e a arbitragem de sala. A auditoria, inventário de rotas e estilos,
+limitações de persistência e pontos de extensão estão em
+[Arquitetura frontend](ARQUITETURA-FRONTEND.md). A Fase 5 não altera a identidade
+visual nem as regras de negócio.
