@@ -257,3 +257,13 @@ a:not([class]) { text-underline-offset: .2em; }
   .site-header-inner { min-height: 0; }
   .featured-cta { align-self: flex-start; }
 }
+@media (min-width: 48rem) {
+  .site-header-inner { justify-content: flex-start; }
+  .site-nav { margin-inline-end: auto; }
+}
+@media (max-width: 35rem) {
+  .featured-art .artwork-image-large {
+    height: 13rem;
+    padding: .75rem;
+  }
+}
