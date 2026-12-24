@@ -38,6 +38,13 @@ jobs:
           uv python install 3.13
           uv sync --frozen --directory backend
           npm ci --prefix frontend
+          npm ci --prefix tools/openapi
+      - name: Verify generated HTTP contracts
+        run: |
+          uv run --directory backend python ../scripts/openapi-contracts.py --check
+          uv run --directory backend python ../scripts/test-openapi-contracts.py
+      - name: Audit contract generator dependencies
+        run: npm audit --prefix tools/openapi --audit-level=high
       - name: Validate shell scripts
         run: |
           bash -n verify.sh
