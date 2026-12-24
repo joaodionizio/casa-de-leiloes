@@ -185,3 +185,15 @@ residuais.
 | S12 | Limite de resposta externa implementado. Revisão geral de logs segue em 3.7 | artic.py, test_api_limits.py |
 
 S05, S06 e S08–S11 mantêm o escopo e as ressalvas da auditoria original.
+
+## Atualização do Bloco B
+
+A [política do Bloco B](SEGURANCA-BLOCO-B.md) registra garantias e limites das
+entregas 3.5 e 3.6.
+
+| Achado | Estado após o Bloco B | Evidência |
+| --- | --- | --- |
+| S04 | Mitigado para HTTP e WebSocket com limites de entrada e trabalho | body_limit.py, lot_room.py, test_lot_room_ws.py |
+| S05 | Depósitos com chave têm idempotência persistente e reconciliação. Clientes sem chave e repetição de lances mantêm a limitação anterior | deposit_operations.py, wallet.py, test_deposit_idempotency.py |
+| S06 | Lances v2 vinculam identidade histórica. O v1 mantém a limitação original e rotação direta de chave afeta ambos | bid_integrity.py, bids.py, lot_audit.py, test_bids_gate.py |
+| S10 | Limites por processo de conexões, mensagens e frequência. Distribuição e origem atrás de proxy seguem como riscos operacionais | lot_room.py, start.sh, test_room_admission.py |

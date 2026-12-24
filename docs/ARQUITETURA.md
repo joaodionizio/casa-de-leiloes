@@ -1133,3 +1133,21 @@ novo login. O seed exige opt-in e destino local autorizado. Limites de requisiç
 compartilhados usam janelas fixas no PostgreSQL, com identidade de origem obtida
 do peer ASGI. O servidor inicia com confiança em cabeçalhos de proxy desabilitada.
 A [política operacional](SEGURANCA-BLOCO-A.md) registra limites e rollback.
+
+### AD-33. Idempotência de depósitos e integridade v2
+
+A operação de depósito usa uma chave UUID v4 por intenção, vinculada ao usuário
+no PostgreSQL. A chave e a alteração financeira confirmam juntas. Clientes
+legados sem chave mantêm a semântica anterior. Novos lances usam canônico v2
+com compromisso HMAC de identidade por lote e sequência. O histórico v1 e a
+âncora existente permanecem verificáveis dentro de suas garantias originais.
+A política de retenção, transição e rollback está em
+[Segurança do Bloco B](SEGURANCA-BLOCO-B.md).
+
+### AD-34. Admissão e limites da sala pública
+
+O processo ASGI limita conexões, origens, salas, admissões por minuto e comandos
+por socket. O peer ASGI é a origem de quota. As filas e leituras continuam
+limitadas. A publicação local ocorre após commit. Os limites não são
+compartilhados entre réplicas. Os valores e códigos de fechamento constam na
+[política do Bloco B](SEGURANCA-BLOCO-B.md).
