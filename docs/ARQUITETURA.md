@@ -1151,3 +1151,20 @@ por socket. O peer ASGI é a origem de quota. As filas e leituras continuam
 limitadas. A publicação local ocorre após commit. Os limites não são
 compartilhados entre réplicas. Os valores e códigos de fechamento constam na
 [política do Bloco B](SEGURANCA-BLOCO-B.md).
+
+### AD-35. Política do navegador e diagnóstico operacional
+
+O middleware HTTP deriva a origem de conexão WebSocket de `APP_ORIGIN` e
+aplica CSP restrita, headers de isolamento do navegador e cache privado
+controlado. A documentação Swagger tem política própria. HSTS depende da
+origem HTTPS configurada. O servidor ignora cabeçalhos de proxy e omite
+parâmetros de URLs e detalhes de exceções nos logs operacionais. A
+[política do Bloco C](SEGURANCA-BLOCO-C.md) registra limites e requisitos de proxy.
+
+### AD-36. Identificação e retenção de chaves
+
+Novas âncoras e lances registram o ID da chave de auditoria. Registros sem ID
+usam a chave histórica `legacy`. A configuração mantém chaves anteriores para
+verificar compromissos e preserva aliases existentes durante a rotação de
+pseudônimos. A migration 0010 é aditiva e protege o downgrade quando há IDs
+não legados. Esta decisão substitui a limitação de rotação descrita na AD-33.

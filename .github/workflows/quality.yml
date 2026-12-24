@@ -26,13 +26,15 @@ jobs:
       TEST_DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test
       APP_ORIGIN: http://localhost:5173
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Install frozen dependencies
         run: |
           uv python install 3.13
@@ -71,7 +73,7 @@ jobs:
         working-directory: frontend
         env:
           E2E_REAL_BASE_URL: http://localhost:8765
-        run: npm run test:e2e -- real-stack
+        run: npm run test:e2e -- real-stack --workers=1
       - name: Smoke official image
         run: bash scripts/smoke-docker-local.sh casa-de-leiloes:verify
       - name: Install Trivy
@@ -86,7 +88,7 @@ jobs:
           python3 scripts/check-trivy-baseline.py "$RUNNER_TEMP/runtime.json" "$RUNNER_TEMP/build.json"
       - name: Upload browser failure artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-failures
           path: |

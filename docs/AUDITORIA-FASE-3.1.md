@@ -197,3 +197,12 @@ entregas 3.5 e 3.6.
 | S05 | Depósitos com chave têm idempotência persistente e reconciliação. Clientes sem chave e repetição de lances mantêm a limitação anterior | deposit_operations.py, wallet.py, test_deposit_idempotency.py |
 | S06 | Lances v2 vinculam identidade histórica. O v1 mantém a limitação original e rotação direta de chave afeta ambos | bid_integrity.py, bids.py, lot_audit.py, test_bids_gate.py |
 | S10 | Limites por processo de conexões, mensagens e frequência. Distribuição e origem atrás de proxy seguem como riscos operacionais | lot_room.py, start.sh, test_room_admission.py |
+
+## Atualização do Bloco C
+
+As garantias finais e os riscos residuais estão na
+[política do Bloco C](SEGURANCA-BLOCO-C.md) e no
+[fechamento da Fase 3](FECHAMENTO-FASE-3.md). S08 recebeu política de headers,
+S09 recebeu identificação e retenção de chaves e S12 recebeu sanitização de
+erros e logs. S11 passou a fixar ações do workflow por SHA. Permanecem as
+limitações operacionais e históricas registradas na matriz de fechamento.
