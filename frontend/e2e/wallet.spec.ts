@@ -499,7 +499,7 @@ for (const viewport of VIEWPORTS) {
           expect(box.right, selector).toBeLessThanOrEqual(viewport.width + TOLERANCE)
         }
       }
-      // Os três números e o depósito aparecem na ordem: disponível, apoio, formulário.
+      // O formulário fica abaixo dos saldos ou na coluna ao lado, sem sobreposição.
       const available = await rect(page.locator('.wallet-available'))
       const total = await rect(page.locator('.wallet-balance').nth(0))
       const committed = await rect(page.locator('.wallet-balance').nth(1))
@@ -507,7 +507,8 @@ for (const viewport of VIEWPORTS) {
       expect(total.y).toBeGreaterThanOrEqual(available.bottom - TOLERANCE)
       expect(committed.y).toBeGreaterThanOrEqual(available.bottom - TOLERANCE)
       expect(sideBySideOrBelow(total, committed)).toBe(true)
-      expect(form.y).toBeGreaterThanOrEqual(Math.max(total.bottom, committed.bottom) - TOLERANCE)
+      expect(form.y >= Math.max(total.bottom, committed.bottom) - TOLERANCE ||
+        form.x >= Math.max(total.right, committed.right) - TOLERANCE).toBe(true)
     })
 
     test('o header do BIDDER não sobrepõe marca, Vitrine, Carteira e conta', async ({

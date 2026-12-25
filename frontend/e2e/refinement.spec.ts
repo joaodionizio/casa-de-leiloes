@@ -10,14 +10,27 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/')
     const image = page.locator('.featured-art img')
     await expect(image).toBeVisible()
-    const style = await image.evaluate((node: HTMLImageElement) => ({
-      mask: getComputedStyle(node).maskImage,
-      composite: getComputedStyle(node).maskComposite,
-      fit: getComputedStyle(node).objectFit,
-    }))
-    expect(style.mask.match(/linear-gradient/g)).toHaveLength(2)
-    expect(style.mask.match(/rgba\(0, 0, 0, 0\)/g)).toHaveLength(4)
-    expect(style.composite).toContain('intersect')
+    const style = await image.evaluate(async (node: HTMLImageElement) => {
+      const computed = getComputedStyle(node)
+      const url = computed.maskImage.match(/url\(["']?(.*?)["']?\)/)?.[1]
+      if (!url) throw new Error('Máscara da obra ausente')
+      const mask = new Image()
+      mask.src = url
+      await mask.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = 1000
+      canvas.height = 700
+      const context = canvas.getContext('2d')!
+      context.drawImage(mask, 0, 0, 1000, 700)
+      const alpha = (x: number, y: number) => context.getImageData(x, y, 1, 1).data[3]
+      return {
+        edges: [alpha(0, 350), alpha(999, 350), alpha(500, 0), alpha(500, 699)],
+        center: alpha(500, 350),
+        fit: computed.objectFit,
+      }
+    })
+    for (const edge of style.edges) expect(edge).toBeLessThan(150)
+    expect(style.center).toBeGreaterThan(240)
     expect(style.fit).toBe('contain')
     const next = page.getByRole('button', { name: /Próximo.*Ao vivo/ })
     await expect(next).toBeVisible()

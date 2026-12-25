@@ -221,8 +221,9 @@ test.describe('centralização no desktop', () => {
     expect(left).toBeGreaterThanOrEqual(0)
     expect(right).toBeGreaterThanOrEqual(0)
     expect(Math.abs(left - right)).toBeLessThanOrEqual(TOLERANCE * 3)
-    // Não passa da largura máxima de 72rem (1152 px).
-    expect(main.width).toBeLessThanOrEqual(1152 + TOLERANCE)
+    // Em desktop amplo, o container usa a largura editorial de 82rem.
+    expect(main.width).toBeGreaterThanOrEqual(1312 - TOLERANCE)
+    expect(main.width).toBeLessThanOrEqual(1312 + TOLERANCE)
     // Header e conteúdo compartilham o mesmo container.
     expect(Math.abs(header.x - main.x)).toBeLessThanOrEqual(TOLERANCE)
     expect(Math.abs(header.right - main.right)).toBeLessThanOrEqual(TOLERANCE)

@@ -49,14 +49,14 @@
 .rail-title { font-size: clamp(1.125rem, 1.5vw, 1.375rem); font-weight: 500; }
 .rail-bid, .rail-when, .rail-value { font-variant-numeric: tabular-nums; }
 .rail-value { font-family: var(--font-ui); font-weight: 650; }
-.rail-link:focus-visible, .closed-link:focus-visible { outline-offset: 3px; }
+.rail-link:focus-visible, .closed-link:focus-visible { outline-offset: 4px; }
 @media (min-width: 64rem) {
-  .rail-live .rail-link, .rail-n-1 .rail-link, .rail-n-2 .rail-link {
+  .rail-live .rail-link {
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
-  .rail-live .rail-item, .rail-n-2 .rail-item { max-width: calc((100% - 2rem) / 3); }
+  .rail-live .rail-item { max-width: calc((100% - 2rem) / 3); }
   .rail-live .rail-body { border-top: 1px solid var(--color-border); padding-top: .625rem; }
   .rail-live.rail-n-2 .rail-item { max-width: none; flex: 1 1 0; }
   .rail-live.rail-n-2 .rail-link {
