@@ -50,6 +50,7 @@ try {
       const dir = path.join(out, 'real-stack', device + '-' + theme)
       await fs.mkdir(dir, { recursive: true })
       async function capture(name) {
+        await page.locator('html[data-theme="' + theme + '"]').waitFor()
         await page.evaluate(async () => {
           await document.fonts.ready
           await Promise.all([...document.images].map(i => i.decode().catch(() => {})))
