@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import AppLink from './AppLink'
+import AuthIdentity from './AuthIdentity'
 import RegisterForm from './RegisterForm'
 import type { NavState } from './route'
 
@@ -17,6 +18,7 @@ function RegisterPage({ focusHeading, authState, onRegistered }: RegisterPagePro
 
   return (
     <section className="register-section main-column" aria-labelledby="register-title">
+      <AuthIdentity />
       <p className="register-eyebrow">Nova conta</p>
       <h1 id="register-title" ref={headingRef} tabIndex={-1}>Cadastro</h1>
       <RegisterForm onRegistered={onRegistered}>

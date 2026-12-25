@@ -94,7 +94,8 @@ function LotReview({
         <div className="lot-layout-artwork">
           <LotArtwork artwork={artwork} size="compact" />
         </div>
-        <div>
+        <div className="lot-review-summary">
+          <h3>Dados para publicação</h3>
           <dl className="lot-terms">
             <div>
               <dt>Lance inicial</dt>
@@ -117,7 +118,7 @@ function LotReview({
               <dd>{formatDateTime(request.ends_at)}</dd>
             </div>
           </dl>
-          <p className="muted">
+          <p className="muted lot-review-note">
             O servidor confere os horários no momento da publicação
             {startsNow ? ', inclusive o início.' : '.'}
           </p>

@@ -22,6 +22,7 @@ export default function AuditPage({ lotId, navigated }: { lotId: string; navigat
   const phases = { scheduled: 'Agendado', live: 'Ao vivo', ended: 'Encerrado', cancelled: 'Cancelado' }
   return <article className="audit-page" aria-labelledby="audit-title">
     <AppLink to={`/lots/${lotId}`} className="back-link">← Sala do lote</AppLink>
+    <p className="document-kicker">Documento do lote</p>
     <h1 id="audit-title" ref={heading} tabIndex={-1}>Auditoria pública do lote</h1>
     <p className="audit-lot-id">Lote {lotId}</p>
     {result === null && <p role="status">Carregando auditoria…</p>}
