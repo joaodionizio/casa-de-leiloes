@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ÁTRIO 2.0 · Revisão visual 7</title>
+<style>
+:root{color-scheme:light;--bg:#f6f4fa;--surface:#fff;--ink:#211d2c;--muted:#605a70;--line:#d9d3e5;--accent:#6330ce;--selected:#ede5ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--accent)}button,select{font:inherit;color:inherit}button,select{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:.5rem .75rem}
+button{cursor:pointer}button:hover,a:hover{color:var(--accent)}:focus-visible{outline:3px solid #7948e8;outline-offset:3px}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:22px 28px}
+.eyebrow{font-weight:750;letter-spacing:.14em;color:var(--accent);font-size:12px}
+h1{font:700 clamp(26px,4vw,42px)/1.15 Georgia,serif;margin:5px 0 8px}h2,h3,p{margin:0}p{color:var(--muted)}
+.links{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:75vh}
+aside{border-right:1px solid var(--line);padding:18px;background:var(--surface)}
+aside h2{font-size:14px;margin-bottom:10px;color:var(--muted)}
+#screens{display:grid;gap:4px}#screens button{text-align:left;border-color:transparent;padding:7px 10px}
+#screens button[aria-current=true]{background:var(--selected);color:var(--accent);font-weight:700;border-color:var(--line)}
+main{padding:20px;min-width:0}.controls,.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.controls{padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
+label{display:flex;align-items:center;gap:7px;font-weight:600}
+.actions{justify-content:space-between;margin:12px 0}
+#title{font:700 28px/1.2 Georgia,serif}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pane{min-width:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.pane-head{padding:12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line)}
+.pane-head h3{font-size:16px}.pane-head small{display:block;color:var(--muted)}
+.frame{height:calc(100vh - 235px);min-height:360px;overflow:auto;background:#ddd8e5;scrollbar-gutter:stable}
+.frame img{display:block;width:100%;height:auto;background:white}
+.actual .frame img{width:auto;max-width:none}
+[hidden]{display:none!important}
+.note{font-size:13px;margin:10px 0;color:var(--muted)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}#screens{display:flex;overflow:auto}#screens button{white-space:nowrap}.frame{height:60vh}}
+@media(max-width:620px){header,main,aside{padding:14px}.panes{grid-template-columns:1fr}.frame{height:55vh}.controls{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">ÁTRIO 2.0 · FASE 7</div>
+<h1>Revisão visual</h1>
+<p>15 telas e estados · Chromium · dados demonstrativos locais</p>
+<div class="links"><a href="comparativo-atrio-fase-7.pdf">PDF consolidado</a><a href="manifesto.json">Manifesto das capturas</a></div>
+</header>
+<div class="layout">
+<aside><h2>Telas e estados</h2><nav id="screens" aria-label="Selecionar tela"></nav></aside>
+<main>
+<div class="controls">
+<label>Dispositivo <select id="size"><option value="desktop">Desktop · 1440 × 900</option><option value="mobile">Mobile · 390 × 844</option></select></label>
+<label>Tema <select id="theme"><option value="claro">Claro</option><option value="escuro">Escuro</option></select></label>
+<label><input type="checkbox" id="compare" checked> Comparar com 6.4</label>
+<label><input type="checkbox" id="actual"> Pixels originais</label>
+</div>
+<h2 id="title"></h2>
+<p class="note" id="description" aria-live="polite"></p>
+<div class="panes" id="panes">
+<section class="pane"><div class="pane-head"><h3>Fase 7 · atual</h3><a id="new-link" target="_blank" rel="noopener">Abrir PNG</a></div>
+<div class="frame" tabindex="0" aria-label="Captura atual, área rolável"><img id="new-img" alt=""></div></section>
+<section class="pane" id="old-pane"><div class="pane-head"><div><h3>Fase 6.4 · referência</h3><small id="old-theme"></small></div><a id="old-link" target="_blank" rel="noopener">Abrir PNG</a></div>
+<div class="frame" tabindex="0" aria-label="Referência, área rolável"><img id="old-img" alt=""></div></section>
+</div>
+<div class="actions"><button id="prev">← Anterior</button><span id="position"></span><button id="next">Próxima →</button></div>
+<p class="note">As capturas completas são roláveis. Use “Pixels originais” para examinar detalhes em escala 1:1. A referência escura da Fase 6.4 é exibida quando disponível.</p>
+<details><summary>Capturas adicionais com API e PostgreSQL reais</summary>
+<p class="note">O acervo usa a reprodução local da obra sem acesso à rede.</p>
+<div class="links" id="real-links"></div></details>
+<details><summary>Estados operacionais</summary>
+<div class="links" id="state-links"></div></details>
+</main>
+</div>
+<noscript><p>Ative JavaScript para navegar pela galeria. Os PNGs estão em <a href="png/">png/</a>.</p></noscript>
+<script>
+const entries = __MANIFEST__;
+const screens=[...new Map(entries.map(e=>[e.slug,{slug:e.slug,label:e.label}])).values()];
+const byId=id=>document.getElementById(id);
+let selected=0;
+function readHash(){
+ const parts=decodeURIComponent(location.hash.slice(1)).split('/');
+ const found=screens.findIndex(s=>s.slug===parts[1]);
+ if(found>=0)selected=found;
+ if(parts[0]==='desktop'||parts[0]==='mobile')byId('size').value=parts[0];
+ if(parts[2]==='claro'||parts[2]==='escuro')byId('theme').value=parts[2];
+}
+function render(){
+ const size=byId('size').value,theme=byId('theme').value,screen=screens[selected];
+ const entry=entries.find(e=>e.slug===screen.slug&&e.group===size+'-'+theme);
+ if(!entry)return;
+ byId('real-links').replaceChildren(...['vitrine','login','sala','carteira'].map(name=>{
+  const link=document.createElement('a');
+  link.href='real-stack/'+size+'-'+(theme==='claro'?'light':'dark')+'/'+name+'.png';
+  link.textContent=name;link.target='_blank';link.rel='noopener';return link;
+ }));
+ byId('state-links').replaceChildren(...['carregando','erro','reconectando','deposito-confirmado'].map(name=>{
+  const link=document.createElement('a');
+  link.href='estados/'+size+'-'+(theme==='claro'?'light':'dark')+'/'+name+'.png';
+  link.textContent=name;link.target='_blank';link.rel='noopener';return link;
+ }));
+ byId('title').textContent=screen.label;
+ byId('description').textContent=(size==='desktop'?'Desktop · 1440 × 900':'Mobile · 390 × 844')+' · tema '+theme+' · captura completa';
+ byId('new-img').src=entry.file;byId('new-img').alt=screen.label+' na Fase 7, tema '+theme;
+ byId('old-img').src=entry.reference;byId('old-img').alt=screen.label+' na Fase 6.4, tema '+entry.referenceTheme;
+ byId('new-link').href=entry.file;byId('old-link').href=entry.reference;
+ byId('old-theme').textContent='Tema '+entry.referenceTheme+(entry.referenceTheme!==theme?' · referência disponível':'');
+ const compare=byId('compare').checked;
+ byId('old-pane').hidden=!compare;byId('panes').style.gridTemplateColumns=compare?'':'minmax(0,1fr)';
+ byId('panes').classList.toggle('actual',byId('actual').checked);
+ [...byId('screens').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===selected)));
+ byId('position').textContent=(selected+1)+' de '+screens.length;
+ byId('prev').disabled=selected===0;byId('next').disabled=selected===screens.length-1;
+ document.querySelectorAll('.frame').forEach(f=>{f.scrollTop=0;f.scrollLeft=0});
+}
+function navigate(){
+ const hash=byId('size').value+'/'+screens[selected].slug+'/'+byId('theme').value;
+ if(location.hash.slice(1)!==hash)history.replaceState(null,'','#'+hash);
+ render();
+}
+screens.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.label;b.addEventListener('click',()=>{selected=i;navigate()});byId('screens').append(b)});
+['size','theme','compare','actual'].forEach(id=>byId(id).addEventListener('change',navigate));
+byId('prev').onclick=()=>{if(selected>0){selected--;navigate()}};
+byId('next').onclick=()=>{if(selected<screens.length-1){selected++;navigate()}};
+window.addEventListener('hashchange',()=>{readHash();render()});
+readHash();render();
+</script>
+</body>
+</html>

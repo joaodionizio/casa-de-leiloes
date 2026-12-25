@@ -85,7 +85,7 @@ function LotBidPanel(props: LotBidPanelProps) {
     <section className="bid-panel" aria-labelledby="bid-panel-title">
       <h2 id="bid-panel-title">Sala do lote</h2>
 
-      <div className="room-refresh">
+      <div className={`room-refresh room-refresh-${props.connection}`}>
         {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
           ? '● Sala conectada — atualizações ao vivo'
           : props.connection === 'connecting'

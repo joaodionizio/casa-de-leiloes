@@ -4,6 +4,7 @@ import './styles/auction-experience.css'
 import './styles/account-and-support.css'
 import './styles/editorial.css'
 import './styles/refinement.css'
+import './styles/premium.css'
 import {
   type CurrentUser,
 } from './api/auth'
