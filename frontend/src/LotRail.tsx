@@ -25,9 +25,8 @@ const NO_OVERFLOW: RailScrollState = {
 // Rail horizontal de "Ao vivo" e "Próximos lotes" (blueprint §6, §7, D14): sem limite
 // de itens, `scroll-snap`, parte do próximo item visível. A classe `rail-n-N` (1, 2, 3 ou
 // 4 = quatro ou mais) só ajusta a largura dos itens no desktop, para poucos lotes
-// ocuparem a faixa em vez de deixar vazio à direita; o conteúdo não muda. "Anterior"/"Próximo" só
-// existem no desktop (CSS) e só se há overflow de verdade; no toque e no teclado o
-// rail rola sozinho (Tab pelos links).
+// ocuparem a faixa em vez de deixar vazio à direita. Os controles aparecem
+// quando há conteúdo fora da faixa e também funcionam por toque e teclado.
 function LotRail({ headingId, title, kind, lots, now, emptyText, onOpen }: LotRailProps) {
   const railRef = useRef<HTMLUListElement>(null)
   const [scroll, setScroll] = useState<RailScrollState>(NO_OVERFLOW)
@@ -68,11 +67,13 @@ function LotRail({ headingId, title, kind, lots, now, emptyText, onOpen }: LotRa
           {title}
         </h2>
         {hasItems && scroll.overflow && (
+          <div className="rail-navigation">
+          <span className="rail-scroll-hint">Deslize para explorar</span>
           <div className="rail-controls">
             <button
               type="button"
               className="button button-secondary"
-              aria-label={`Ver lotes anteriores de ${title}`}
+              aria-label={`Anterior — Ver lotes anteriores de ${title}`}
               disabled={!scroll.canPrev}
               onClick={() => scrollBy(-1)}
             >
@@ -81,12 +82,13 @@ function LotRail({ headingId, title, kind, lots, now, emptyText, onOpen }: LotRa
             <button
               type="button"
               className="button button-secondary"
-              aria-label={`Ver mais lotes de ${title}`}
+              aria-label={`Próximo — Ver mais lotes de ${title}`}
               disabled={!scroll.canNext}
               onClick={() => scrollBy(1)}
             >
               Próximo
             </button>
+          </div>
           </div>
         )}
       </div>

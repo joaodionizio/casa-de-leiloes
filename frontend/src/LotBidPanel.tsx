@@ -86,7 +86,6 @@ function LotBidPanel(props: LotBidPanelProps) {
       <h2 id="bid-panel-title">Sala do lote</h2>
 
       <div className="room-refresh">
-        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
         {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
           ? '● Sala conectada — atualizações ao vivo'
           : props.connection === 'connecting'
@@ -96,6 +95,7 @@ function LotBidPanel(props: LotBidPanelProps) {
               : props.networkOffline
                 ? 'Sem conexão com a rede'
                 : 'Sem atualizações ao vivo. Estado desatualizado; use Atualizar sala.'}</p>}
+        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
         {props.manualFresh && props.connection !== 'connected' && props.connection !== 'terminal' && (
           <p className="muted">Dados atualizados por leitura manual; atualizações ao vivo ainda indisponíveis.</p>
         )}
@@ -151,7 +151,12 @@ function LotBidPanel(props: LotBidPanelProps) {
           </dd>
           {room.current_bid_cents === null && <dd className="muted">Sem lances ainda</dd>}
         </div>
-
+        {room.phase !== 'ended' && (
+          <div>
+            <dt>Próximo lance mínimo <ContextHelp label="Próximo lance mínimo" text={HELP.minimum} /></dt>
+            <dd className="bid-minimum">{minimumText}</dd>
+          </div>
+        )}
       </dl>
 
       {viewer === 'bidder' && props.position === 'winning' && (
@@ -161,22 +166,8 @@ function LotBidPanel(props: LotBidPanelProps) {
       {viewer === 'bidder' && props.position === 'outbid'  && (
         <p className="bid-position bid-position-outbid">{POSITION_TEXT.outbid}</p>
       )}
-      <dl className="bid-figures">
-        {room.phase !== 'ended' && (
-          <div>
-            <dt>Próximo lance mínimo <ContextHelp label="Próximo lance mínimo" text={HELP.minimum} /></dt>
-            <dd className="bid-minimum">{minimumText}</dd>
-          </div>
-        )}
-      </dl>
       {viewer === 'bidder' && props.participationUnavailable && room.settlement_status !== 'settled' && (
         <p className="muted">Não foi possível carregar sua participação.</p>
-      )}
-      {viewer === 'bidder' && props.ownAlias !== null && (
-        <p className="muted bid-own-alias">
-          <span>Seu pseudônimo neste lote: <strong>{props.ownAlias}</strong></span>{' '}
-          <ContextHelp label="Pseudônimo" text={HELP.alias} />
-        </p>
       )}
       {viewer === 'bidder' && room.phase === 'ended' && props.lastOwnBidCents !== null && (
         <p className="bid-last-own">
@@ -229,6 +220,12 @@ function LotBidPanel(props: LotBidPanelProps) {
           onChange={props.onAmountChange}
           onSubmit={props.onSubmit}
         />
+      )}
+      {viewer === 'bidder' && props.ownAlias !== null && (
+        <p className="muted bid-own-alias">
+          <span>Seu pseudônimo neste lote: <strong>{props.ownAlias}</strong></span>{' '}
+          <ContextHelp label="Pseudônimo" text={HELP.alias} />
+        </p>
       )}
 
       {/* Região sempre montada: o leitor de tela anuncia a mudança de conteúdo. */}

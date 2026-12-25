@@ -49,6 +49,9 @@ function BidForm({
         onChange={onChange}
         readOnly={submitting || blocked}
       />
+      <p className="field-hint muted bid-form-explanation">
+        O valor reconhecido indica apenas o formato. O servidor confirma a aceitação do lance após o envio.
+      </p>
       {showShortcut && (
         <button
           type="button"

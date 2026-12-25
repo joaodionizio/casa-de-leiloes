@@ -93,9 +93,12 @@ function LotPage({
   )
   const recovery = viewer === 'bidder' && unresolvedBid && !submitting && (
     <div className="bid-notice bid-notice-uncertain" role="status">
-      <p>Há um envio de lance sem confirmação. Consulte o resultado antes de fazer outro lance.</p>
-      <button type="button" className="button button-secondary" onClick={() => handleRecover()}>Consultar lance</button>{' '}
-      <button type="button" className="button button-secondary" onClick={() => handleRecover(true)}>Reenviar a mesma tentativa</button>
+      <p><strong>Lance sem confirmação.</strong> Consulte o resultado antes de fazer outro lance.</p>
+      <div className="recovery-actions">
+        <button type="button" className="button button-primary" onClick={() => handleRecover()}>Consultar lance</button>
+        <button type="button" className="button button-secondary" onClick={() => handleRecover(true)}>Reenviar a mesma tentativa</button>
+      </div>
+      <p className="field-hint muted">O reenvio explícito usa a chave original da operação.</p>
     </div>
   )
   if (cancelled) {

@@ -290,14 +290,17 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
                 )}
               </p>
               {savedIntentOf(owner) && !pending && (
-                <div className="catalog-failure">
-                  <p>Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</p>
-                  <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile()}>
-                    Verificar depósito
-                  </button>
-                  <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
-                    Reenviar com a mesma chave
-                  </button>
+                <div className="catalog-failure deposit-recovery">
+                  <p><strong>Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</strong></p>
+                  <div className="recovery-actions">
+                    <button type="button" className="button button-primary" disabled={pending} onClick={() => reconcile()}>
+                      Verificar depósito
+                    </button>
+                    <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
+                      Reenviar com a mesma chave
+                    </button>
+                  </div>
+                  <p className="field-hint muted">A verificação consulta a operação. O reenvio usa a chave original.</p>
                 </div>
               )}
             </div>
