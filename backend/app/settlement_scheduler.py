@@ -27,6 +27,7 @@ from app.lot_settlement import (
     settle_lot,
 )
 from app.lots import Lot, _clock_cte
+from app.observability import telemetry
 from app.wallet import MissingWalletError
 
 logger = logging.getLogger("uvicorn.error")
@@ -226,6 +227,21 @@ class SettlementScheduler:
         task.add_done_callback(finished)
 
     async def run_cycle(self, source: str = "scheduler") -> CycleResult:
+        result = await self._run_cycle(source)
+        outcome = (
+            "skipped"
+            if result.skipped
+            else "error"
+            if result.systemic or result.failures
+            else "complete"
+            if result.complete
+            else "backlog"
+        )
+        telemetry.cycles.add(1, {"outcome": outcome})
+        telemetry.report_if_due()
+        return result
+
+    async def _run_cycle(self, source: str) -> CycleResult:
         result = CycleResult()
         if (
             self.stopping

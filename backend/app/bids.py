@@ -76,6 +76,7 @@ from app.integrity_keys import (
 from app.lot_time import LotPhase
 from app.lots import database_now, lock_lot
 from app.money import MAX_CENTS, Cents
+from app.observability import traced
 from app.wallet import (
     Wallet,
     WalletResponse,
@@ -259,6 +260,7 @@ class PlacedBid:
     wallet: Wallet  # carteira travada do licitante, já atualizada
 
 
+@traced("bid.place")
 def place_bid(
     session: Session,
     *,

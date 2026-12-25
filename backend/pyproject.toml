@@ -9,6 +9,8 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "fastapi",
     "httpx>=0.28.1",
+    "opentelemetry-api>=1.45.2",
+    "opentelemetry-sdk>=1.45.2",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.16.1",
     "pyjwt>=2.15.1",

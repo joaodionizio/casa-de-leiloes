@@ -28,6 +28,7 @@ from app.config import IntegrityConfig
 from app.db import Base
 from app.lots import lock_lot
 from app.money import MAX_CENTS
+from app.observability import traced
 from app.wallet import WalletResponse
 
 
@@ -108,6 +109,7 @@ def read_bid_operation(
     )
 
 
+@traced("bid.keyed")
 def place_keyed_bid(
     session: Session,
     *,

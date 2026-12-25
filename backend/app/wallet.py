@@ -34,6 +34,7 @@ from app.access import NO_STORE, AccessPolicy, api_route, require_bidder
 from app.db import Base, get_session
 from app.errors import BALANCE_LIMIT_EXCEEDED, error_response, error_responses
 from app.money import MAX_CENTS, Cents
+from app.observability import traced
 from app.rate_limit import sensitive_limits
 from app.users import User
 
@@ -160,6 +161,7 @@ def lock_wallet(session: Session, user_id: uuid.UUID) -> Wallet:
     return wallet
 
 
+@traced("wallet.deposit")
 def deposit(
     session: Session, user_id: uuid.UUID, amount_cents: int
 ) -> Wallet | DepositRefusal:

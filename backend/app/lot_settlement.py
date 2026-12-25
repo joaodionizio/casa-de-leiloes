@@ -35,6 +35,7 @@ from app.db import Base
 from app.integrity_keys import verify_stored_anchor
 from app.lots import Lot, database_now, lock_lot
 from app.money import MAX_CENTS
+from app.observability import traced
 from app.wallet import lock_wallet
 
 
@@ -430,6 +431,7 @@ def prepare_settlement(
     )
 
 
+@traced("lot.settle")
 def settle_lot(
     session_factory: Callable[[], Session],
     *,

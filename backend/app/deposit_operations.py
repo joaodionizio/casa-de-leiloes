@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from app.db import Base
 from app.money import MAX_CENTS
+from app.observability import traced
 from app.wallet import DepositRefusal, Wallet, deposit
 
 
@@ -43,6 +44,7 @@ class DepositKeyConflict:
     pass
 
 
+@traced("wallet.keyed_deposit")
 def apply_keyed_deposit(
     session: Session, user_id: uuid.UUID, key: uuid.UUID, amount: int
 ) -> DepositOperation | DepositKeyConflict | DepositRefusal:
