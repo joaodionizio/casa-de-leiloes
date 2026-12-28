@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { roleLabel, type CurrentUser } from './api/auth'
 import AppLink from './AppLink'
 import AtrioMark from './AtrioMark'
@@ -30,6 +31,7 @@ function SiteHeader({
   logoutError,
   onLogout,
 }: SiteHeaderProps) {
+  const [accountOpen, setAccountOpen] = useState(false)
   const here = routePath(route.kind === 'not-found' ? { kind: 'vitrine' } : route)
   return (
     <header className="site-header">
@@ -103,17 +105,36 @@ function SiteHeader({
           </AppLink>
         )}
         {user !== null && (
-          <div className="account">
+          <div
+            className={`account${accountOpen ? ' account-menu-open' : ''}`}
+            onKeyDown={event => {
+              if (event.key === 'Escape') setAccountOpen(false)
+            }}
+          >
             <span className="account-identity">
-              <span className="account-email" title={user.email}>
+              <span id="account-email" className="account-email" title={user.email}>
                 {user.email}
               </span>
               <span className="account-role">{roleLabel(user.role)}</span>
             </span>
             <button
               type="button"
+              className="account-menu"
+              aria-label={`Conta: ${roleLabel(user.role)}`}
+              data-role={roleLabel(user.role)}
+              aria-expanded={accountOpen}
+              aria-controls="account-email"
+              onClick={() => setAccountOpen(!accountOpen)}
+            >
+              <span aria-hidden="true">▾</span>
+            </button>
+            <button
+              type="button"
               className="button button-secondary"
-              onClick={onLogout}
+              onClick={() => {
+                setAccountOpen(false)
+                onLogout()
+              }}
               disabled={loggingOut}
             >
               {loggingOut ? 'Saindo…' : 'Sair'}

@@ -7,6 +7,7 @@
 }
 .account-role { color: var(--color-muted); font-size: .875rem; }
 .account .button { flex: none; }
+.account-menu { display: none; }
 
 @media (min-width: 100rem) {
   .page-container { max-width: 90rem; }
@@ -55,22 +56,42 @@
 }
 @media (max-width: 40rem) {
   .site-header-inner .account {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-self: stretch;
-    justify-content: space-between;
-    padding-block: .25rem;
-    border-top: 1px solid var(--color-border);
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    gap: .25rem;
   }
-  .account-identity { flex: 1; flex-direction: column; gap: 0; overflow: hidden; }
-  .account .account-email { max-width: 100%; }
-  .account .account-role {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
+  .site-header-inner .account { position: relative; }
+  .account .account-identity { display: block; }
+  .account .account-email { display: none; }
+  .account .account-role { display: none; }
+  .account-menu {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0 .125rem;
+    gap: .2rem;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: var(--color-muted);
+  }
+  .account-menu::before { content: attr(data-role); }
+  .account-menu-open .account-email {
+    display: block;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 3;
+    width: min(20rem, calc(100vw - 2rem));
+    max-width: none;
     white-space: normal;
+    padding: .75rem;
+    overflow-wrap: anywhere;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-surface);
   }
   .login-section.main-column, .register-section.main-column { padding: 1rem; }
 }

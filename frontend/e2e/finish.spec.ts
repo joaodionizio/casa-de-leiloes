@@ -9,7 +9,17 @@ for (const width of [320, 390, 768, 1440, 1920]) {
     await page.goto('/')
     const account = page.locator('.account')
     await expect(account).toBeVisible()
-    await expect(account.getByText('Licitante', { exact: true })).toBeVisible()
+    if (width <= 640) {
+      const menu = account.getByRole('button', { name: 'Conta: Licitante' })
+      await expect(menu).toBeVisible()
+      await menu.focus()
+      await page.keyboard.press('Enter')
+      await expect(account.locator('.account-email')).toBeVisible()
+      await expect(account.locator('.account-email')).toHaveText('bidder1@example.com')
+      await page.keyboard.press('Enter')
+    } else {
+      await expect(account.getByText('Licitante', { exact: true })).toBeVisible()
+    }
     await expect(account.getByRole('button', { name: 'Sair' })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Carteira' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
