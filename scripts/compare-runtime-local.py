@@ -7,14 +7,24 @@ import subprocess
 import time
 
 MEASURE = """
-import json, statistics, sys, time, urllib.request
+import http.cookiejar, json, statistics, sys, time, urllib.request
 count = int(sys.argv[1])
 timings = {}
-for path in ("/health", "/api/lots"):
+base = "http://127.0.0.1:8000"
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+login = urllib.request.Request(
+    base + "/api/auth/login",
+    data=json.dumps({"email": "bidder1@example.com", "password": "Demo123!"}).encode(),
+    headers={"Content-Type": "application/json", "Origin": "http://localhost:18765"},
+)
+with opener.open(login, timeout=5) as response:
+    assert response.status == 200
+    response.read()
+for path in ("/health", "/api/lots", "/api/me", "/api/wallet"):
     samples = []
     for iteration in range(count + 10):
         begin = time.perf_counter()
-        with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=5) as response:
+        with opener.open(base + path, timeout=5) as response:
             response.read()
             assert response.status == 200
         if iteration >= 10:
