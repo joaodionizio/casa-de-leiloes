@@ -55,13 +55,13 @@
   }
 }
 @media (max-width: 40rem) {
+  .site-header-inner { position: relative; }
   .site-header-inner .account {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
     gap: .25rem;
   }
-  .site-header-inner .account { position: relative; }
   .account .account-identity { display: block; }
   .account .account-email { display: none; }
   .account .account-role { display: none; }
@@ -78,11 +78,12 @@
     color: var(--color-muted);
   }
   .account-menu::before { content: attr(data-role); }
+  .account-menu::after { content: '▾'; }
   .account-menu-open .account-email {
     display: block;
     position: absolute;
     inset-block-start: 100%;
-    inset-inline-end: 0;
+    inset-inline-end: 1rem;
     z-index: 3;
     width: min(20rem, calc(100vw - 2rem));
     max-width: none;

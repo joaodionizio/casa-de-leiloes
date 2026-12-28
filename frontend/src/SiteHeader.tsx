@@ -125,9 +125,7 @@ function SiteHeader({
               aria-expanded={accountOpen}
               aria-controls="account-email"
               onClick={() => setAccountOpen(!accountOpen)}
-            >
-              <span aria-hidden="true">▾</span>
-            </button>
+            />
             <button
               type="button"
               className="button button-secondary"

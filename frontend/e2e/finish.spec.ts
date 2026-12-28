@@ -16,6 +16,13 @@ for (const width of [320, 390, 768, 1440, 1920]) {
       await page.keyboard.press('Enter')
       await expect(account.locator('.account-email')).toBeVisible()
       await expect(account.locator('.account-email')).toHaveText('bidder1@example.com')
+      const email = await account.locator('.account-email').boundingBox()
+      expect(email).not.toBeNull()
+      expect(email!.x).toBeGreaterThanOrEqual(0)
+      expect(email!.x + email!.width).toBeLessThanOrEqual(width)
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(results.violations).toEqual([])
       await page.keyboard.press('Enter')
     } else {
       await expect(account.getByText('Licitante', { exact: true })).toBeVisible()
