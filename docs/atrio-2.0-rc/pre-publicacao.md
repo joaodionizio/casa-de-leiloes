@@ -42,7 +42,8 @@ e a aceitação formal dos HIGH permanecem com os responsáveis operacionais.
   limites de conexões e retenção do snapshot. Confirmar RPO e RTO com o
   responsável e registrar os tempos do ensaio representativo.
 - [ ] Gerar backup independente com cliente PostgreSQL 18 compatível e
-  `BACKUP_DATABASE_URL` direta fornecida pelo gerenciador de segredos. Seguir
+  `BACKUP_DATABASE_URL` direta com `sslmode=require` ou `verify-full`,
+  fornecida pelo gerenciador de segredos. Seguir
   [operacao.md](operacao.md) para `scripts/backup-postgres.sh`, checksum,
   armazenamento privado criptografado e retenção. O script lê o banco escolhido.
   Executá-lo no ambiente publicado exige autorização específica.

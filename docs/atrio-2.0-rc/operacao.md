@@ -45,9 +45,9 @@ Nenhum dos dois usa a URL do Neon.
    obter backup recente conforme a política operacional. Verificar acesso às
    chaves históricas de auditoria e pseudônimos pelo gerenciador de segredos.
 2. Para uma exportação independente autorizada, usar clientes PostgreSQL 18
-   ou compatíveis com o servidor e a URL **direta** do Neon em
+   ou compatíveis com o servidor e a URL **direta** do Neon, com `sslmode=require` ou `sslmode=verify-full`, em
    `BACKUP_DATABASE_URL`, fornecida pelo gerenciador de segredos. Executar
-   `bash scripts/backup-postgres.sh` em máquina confiável. O script exige TLS,
+   `bash scripts/backup-postgres.sh` em máquina confiável. O script exige um sslmode explícito seguro e desativa GSS para exigir TLS,
    cria dump custom, manifesto e SHA-256 em `backups/` com permissões restritas.
    A URL é passada ao processo pg_dump e pode ser visível a outros processos
    com acesso ao host. Não usar máquinas compartilhadas. Não registrar a URL

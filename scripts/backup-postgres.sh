@@ -12,12 +12,39 @@ if [[ ! "${BACKUP_DATABASE_URL}" =~ ^postgres(ql)?:// ]]; then
   echo "BACKUP_DATABASE_URL must be a PostgreSQL URL." >&2
   exit 2
 fi
-for tool in pg_dump pg_restore shasum; do
+for tool in python3 pg_dump pg_restore shasum; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "Missing local command: $tool" >&2
     exit 2
   fi
 done
+
+# libpq gives URI options precedence over PGSSLMODE. Require an explicit
+# encrypted mode and reject alternative settings that could override it.
+if ! python3 - <<'PY'
+import os
+import sys
+from urllib.parse import parse_qsl, urlsplit
+
+try:
+    url = urlsplit(os.environ["BACKUP_DATABASE_URL"])
+    query = parse_qsl(url.query, keep_blank_values=True)
+    modes = [value for key, value in query if key == "sslmode"]
+    alternatives = any(key in {"ssl", "requiressl", "service", "servicefile",
+                               "host", "hostaddr"}
+                       or (key == "gssencmode" and value != "disable")
+                       for key, value in query)
+    valid = (url.hostname and "%" not in url.hostname
+             and len(modes) == 1
+             and modes[0] in {"require", "verify-ca", "verify-full"})
+    sys.exit(0 if valid and not alternatives else 1)
+except (ValueError, KeyError):
+    sys.exit(1)
+PY
+then
+  echo "BACKUP_DATABASE_URL must specify one sslmode=require, verify-ca or verify-full." >&2
+  exit 2
+fi
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 destination="$root/backups"
@@ -39,7 +66,7 @@ cleanup() {
 trap cleanup EXIT
 
 # SSL is required for external access. No URI or credential is printed.
-PGSSLMODE=require pg_dump \
+PGSSLMODE=require PGGSSENCMODE=disable pg_dump \
   --dbname="$BACKUP_DATABASE_URL" \
   --format=custom \
   --no-owner \
