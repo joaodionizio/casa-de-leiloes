@@ -9,7 +9,6 @@ export type LotResponse = components['schemas']['LotResponse']
 // Item da lista do leiloeiro (Story 3.6, D7): o `LotResponse` mais o cancelamento, a
 // contagem persistida (dica de UX, não autenticada) e a fase temporal que o servidor
 // calculou com o `as_of`. O 201 da criação continua devolvendo `LotResponse`.
-export type MyLotPhase = components['schemas']['LotPhase']
 export type PrivateLotSettlementSummary =
   | { outcome: 'sold'; winner_alias: string; final_amount_cents: number; bid_count: number; settled_at: string }
   | { outcome: 'unsold'; winner_alias: null; final_amount_cents: null; bid_count: 0; settled_at: string }

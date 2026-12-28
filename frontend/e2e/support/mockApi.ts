@@ -130,7 +130,7 @@ const PIXEL = Buffer.from(
 // um estado simples por lote; não reimplementa o motor: aceita o valor enviado ou
 // devolve a recusa pedida pelo teste. O `as_of` da sala difere do do detalhe, e avança
 // 1 s a cada leitura de `/bids`.
-export const ROOM_AS_OF = '2026-10-25T12:00:07.000000Z'
+const ROOM_AS_OF = '2026-10-25T12:00:07.000000Z'
 export const ALIASES: Record<string, string> = {
   'bidder1@example.com': 'Licitante-A83F19C2D4E5B601',
   'bidder2@example.com': 'Licitante-0B7E5A91C3D2F480',
@@ -145,7 +145,7 @@ export interface MockBid {
   placed_at: string
 }
 
-export interface RoomSeed {
+interface RoomSeed {
   bids?: MockBid[] // todos os lances, sequência crescente
   ends_at?: string
   // Sobrescritas aplicadas à N-ésima leitura de `/bids` (a última se repete).

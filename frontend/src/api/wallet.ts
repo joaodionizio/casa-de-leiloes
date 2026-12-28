@@ -6,7 +6,7 @@ import { apiFetch, readJson, type ApiError } from './http.ts'
 // Arquivo sem DOM, para o `node --test`.
 
 export type WalletResponse = components['schemas']['WalletResponse']
-export type DepositRequest = components['schemas']['DepositRequest']
+type DepositRequest = components['schemas']['DepositRequest']
 
 export type WalletReadFailure = 'unauthorized' | 'forbidden' | 'server'
 

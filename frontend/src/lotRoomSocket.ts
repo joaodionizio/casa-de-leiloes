@@ -80,7 +80,7 @@ export function sameRoomState(a: BidRoom, b: BidRoom): boolean {
   )
 }
 
-export function sameSettlement(a: PublicSettlement | null, b: PublicSettlement | null): boolean {
+function sameSettlement(a: PublicSettlement | null, b: PublicSettlement | null): boolean {
   if (a === null || b === null) return a === b
   return timestampMicros(a.settled_at) === timestampMicros(b.settled_at) &&
     a.outcome === b.outcome && a.final_hash === b.final_hash &&

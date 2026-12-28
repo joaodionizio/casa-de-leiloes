@@ -11,7 +11,7 @@ export interface CurrentUser {
   role: UserRole
 }
 
-export interface ApiErrorBody {
+interface ApiErrorBody {
   status: number
   code: string
   message: string
@@ -35,7 +35,7 @@ export type LogoutResult =
   | { ok: true }
   | { ok: false; failure: 'server' | 'rejected' }
 
-export type RegistrationField = 'email' | 'password' | 'role'
+type RegistrationField = 'email' | 'password' | 'role'
 export type RegistrationFailure = 'email_already_registered' | 'validation' | 'server' | 'rejected'
 export interface RegistrationErrors {
   role?: string

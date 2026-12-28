@@ -1,10 +1,10 @@
 import type { components } from '../generated/openapi.js'
 import { apiFetch, readJson } from './http.ts'
-export type Receipt = components['schemas']['PublicReceipt']
+type Receipt = components['schemas']['PublicReceipt']
 
 export type ReceiptResult = { ok: true; data: Receipt } | { ok: false; failure: 'not_found' | 'conflict' | 'server' }
 
-export function isReceipt(value: unknown, lotId: string): value is Receipt {
+function isReceipt(value: unknown, lotId: string): value is Receipt {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
   const v = value as Record<string, unknown>
   const fields = 'lot_id title artist_display image_url winner_alias winning_bid_sequence final_amount_cents settled_at bid_count final_hash'.split(' ')

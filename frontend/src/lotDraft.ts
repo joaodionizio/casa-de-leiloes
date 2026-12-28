@@ -33,7 +33,7 @@ export type DraftCheck =
   | { ok: false; errors: DraftErrors }
 
 // Ordem visual dos campos: o primeiro com erro recebe o foco.
-export const FIELD_ORDER: LotField[] = [
+const FIELD_ORDER: LotField[] = [
   'starting_bid_cents',
   'min_increment_cents',
   'starts_at',

@@ -7,7 +7,6 @@ import { apiFetch, readJson, type ApiError } from './http.ts'
 
 import { isWalletResponse } from './wallet.ts'
 
-export type RoomPhase = components['schemas']['LotPhase']
 export type BidItem = components['schemas']['AcceptedBidResponse']
 export type BidRoom = components['schemas']['PublicBidRoomResponse']
 export type PublicSettlement = components['schemas']['PublicSettlement']
@@ -21,7 +20,7 @@ export function publicSettlement(value: PublicSettlement): PublicSettlement {
 export type MyBids = components['schemas']['MyLotBidsResponse']
 export type PlacedBidResponse = components['schemas']['PlaceBidResponse']
 
-export type ReadFailure = 'unauthorized' | 'forbidden' | 'not_found' | 'server'
+type ReadFailure = 'unauthorized' | 'forbidden' | 'not_found' | 'server'
 
 export type ReadResult<T> = { ok: true; data: T } | { ok: false; failure: ReadFailure }
 
@@ -41,7 +40,7 @@ export type KnownBidFailure =
   | 'storage' // recuperação local indisponível
   | 'rejected' // outro 4xx (403 csrf_*, 415...): o servidor não gravou
 
-export type BidFailure = KnownBidFailure | 'ambiguous'
+type BidFailure = KnownBidFailure | 'ambiguous'
 
 export type BidResult =
   | { ok: true; placed: PlacedBidResponse }
@@ -76,7 +75,7 @@ function isNullableCents(value: unknown): boolean {
   return value === null || isCents(value)
 }
 
-export function isBidItem(value: unknown): value is BidItem {
+function isBidItem(value: unknown): value is BidItem {
   if (!isRecord(value)) return false
   return (
     typeof value.sequence === 'number' &&

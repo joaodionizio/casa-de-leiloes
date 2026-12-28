@@ -5,7 +5,7 @@
 import type { KnownBidFailure } from './api/bids.ts'
 import { formatCents } from './money.ts'
 
-export type BidNoticeKind = 'success' | 'error' | 'uncertain'
+type BidNoticeKind = 'success' | 'error' | 'uncertain'
 
 export interface BidNotice {
   kind: BidNoticeKind
@@ -61,6 +61,3 @@ export function ambiguousNotice(sync: SyncOutcome | 'pending'): BidNotice {
       : 'Não foi possível confirmar o lance nem atualizar todos os dados da sala. Use Atualizar sala e confira antes de tentar de novo.'
   return { kind: 'uncertain', text, walletLink: false }
 }
-
-export const ACCEPTED_SYNC_FAILED_TEXT =
-  'Lance aceito, mas não foi possível atualizar a sala.'

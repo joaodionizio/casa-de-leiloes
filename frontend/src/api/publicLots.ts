@@ -35,7 +35,7 @@ function isLotPhase(value: unknown): value is LotPhase {
   return value === 'scheduled' || value === 'live' || value === 'ended'
 }
 
-export function isPublicLotSummary(value: unknown): value is PublicLotSummary {
+function isPublicLotSummary(value: unknown): value is PublicLotSummary {
   if (!isRecord(value)) return false
   return (
     typeof value.id === 'string' &&
@@ -52,7 +52,7 @@ export function isPublicLotSummary(value: unknown): value is PublicLotSummary {
   )
 }
 
-export function isPublicLotDetail(value: unknown): value is PublicLotDetail {
+function isPublicLotDetail(value: unknown): value is PublicLotDetail {
   if (!isPublicLotSummary(value)) return false
   const candidate = value as unknown as Record<string, unknown>
   return (

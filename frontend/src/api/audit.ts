@@ -2,7 +2,7 @@ import { apiFetch, readJson } from './http.ts'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const MAX_CENTS = Number.MAX_SAFE_INTEGER
 
-export interface AuditBid {
+interface AuditBid {
   sequence: number
   bidder_alias: string
   amount_cents: number
@@ -12,7 +12,7 @@ export interface AuditBid {
   previous_hash: string
   current_hash: string
 }
-export interface AuditSettlement {
+interface AuditSettlement {
   outcome: 'sold' | 'unsold'
   winner_alias: string | null
   final_amount_cents: number | null
