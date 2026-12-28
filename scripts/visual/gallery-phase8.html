@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ÁTRIO 2.0 · Evidências da Fase 8</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5fa;color:#211b2b;font:16px/1.5 system-ui,sans-serif}
+header,main{padding:clamp(16px,3vw,40px)}header{background:white;border-bottom:1px solid #dcd5e4}
+h1,h2,h3,p{margin:0}h1{font:700 clamp(30px,4vw,48px)/1.2 Georgia,serif}p,small{color:#60576a}
+a{color:#6030ba}a:focus-visible,select:focus-visible,.frame:focus-visible{outline:3px solid #7036d4;outline-offset:3px}
+.controls,.links{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px}
+label{display:flex;gap:8px;align-items:center;font-weight:600}select{font:inherit;padding:8px;border:1px solid #a69caf;border-radius:6px;background:white;color:inherit}
+.panes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+section{min-width:0;background:white;border:1px solid #dcd5e4;border-radius:10px;overflow:hidden}
+section header{padding:12px}section small{overflow-wrap:anywhere}.frame{height:65vh;overflow:auto;background:#e3dfea}
+img{display:block;width:100%;height:auto}.actual img{width:auto;max-width:none}
+@media(max-width:900px){.panes{grid-template-columns:1fr}.frame{height:55vh}}
+</style>
+<header>
+<p>ÁTRIO 2.0 · Fase 8</p><h1>Revisão visual</h1>
+<p>Comparação de três versões com dados e condições equivalentes.</p>
+<div class="links"><a href="comparativo-atrio-fase-8.pdf">PDF comparativo</a><a href="manifesto.json">Manifesto e hashes</a></div>
+</header>
+<main>
+<div class="controls">
+<label>Tela <select id="screen"></select></label>
+<label>Dispositivo <select id="device"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
+<label>Tema <select id="theme"><option value="claro">Claro</option><option value="escuro">Escuro</option></select></label>
+<label><input id="actual" type="checkbox"> Pixels originais</label>
+</div>
+<h2 id="title" style="margin-top:20px"></h2><p id="description" aria-live="polite"></p>
+<div class="panes" id="panes"></div>
+</main>
+<script>
+const data=__DATA__;
+const byId=id=>document.getElementById(id);
+const screens=[...new Map(data.entries.map(e=>[e.slug,e.label])).entries()];
+for(const [slug,label] of screens){const option=document.createElement('option');option.value=slug;option.textContent=label;byId('screen').append(option)}
+function render(){
+ const entry=data.entries.find(e=>e.slug===byId('screen').value&&e.group===byId('device').value+'-'+byId('theme').value);
+ if(!entry)return;
+ byId('title').textContent=entry.label;
+ byId('description').textContent=entry.width+' × '+entry.height+' · tema '+entry.theme+' · capturas completas';
+ byId('panes').classList.toggle('actual',byId('actual').checked);
+ const panes=byId('panes');panes.replaceChildren();
+ for(const [phase,label] of [['64','Fase 6.4'],['7','Fase 7'],['8','Fase 8']]){
+  const capture=entry.captures[phase],section=document.createElement('section');
+  const head=document.createElement('header'),title=document.createElement('h3'),meta=document.createElement('small'),link=document.createElement('a');
+  title.textContent=label;meta.textContent=capture.commit;link.href=capture.file;link.textContent='Abrir PNG';link.target='_blank';link.rel='noopener';
+  head.append(title,meta,document.createElement('br'),link);
+  const frame=document.createElement('div');frame.className='frame';frame.tabIndex=0;frame.setAttribute('aria-label',label+' captura rolável');
+  const img=document.createElement('img');img.src=capture.file;img.alt=entry.label+' na '+label;frame.append(img);section.append(head,frame);panes.append(section);
+ }
+}
+for(const id of ['screen','device','theme','actual'])byId(id).addEventListener('change',render);
+render();
+</script>
+</html>

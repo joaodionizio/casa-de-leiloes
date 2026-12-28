@@ -6,9 +6,11 @@ import path from 'node:path'
 const root=path.resolve(import.meta.dirname, '../..')
 const out=process.env.ATRIO_VISUAL_OUTPUT
 if (!out) throw Error('Set ATRIO_VISUAL_OUTPUT to an output directory')
-const old=process.env.ATRIO_VISUAL_BASELINE
-if (!old) throw Error('Set ATRIO_VISUAL_BASELINE to the Phase 6.4 gallery directory')
-const base='http://127.0.0.1:4199'
+const source=process.env.ATRIO_VISUAL_COMMIT
+const snapshot=process.env.ATRIO_VISUAL_SNAPSHOT
+if (!source || !snapshot) throw Error('Set ATRIO_VISUAL_COMMIT and ATRIO_VISUAL_SNAPSHOT')
+const port=process.env.ATRIO_VISUAL_PORT ?? '4199'
+const base='http://127.0.0.1:'+port
 const art=[
  ['Quarto em Arles','Vincent van Gogh','1888','van-gogh-quarto.jpg'],
  ['Nenúfares','Claude Monet','1906','monet-nenufares.jpg'],
@@ -63,7 +65,7 @@ const scenarios=[
  ['lance-incerto','Recuperação de lance incerto','BIDDER','/lots/'+live.id,'05-estados/1440/lance-incerto.png','05-estados/390/lance-incerto.png',null],
  ['deposito-incerto','Recuperação de depósito incerto','BIDDER','/bidder/wallet','05-estados/1440/deposito-incerto.png','05-estados/390/deposito-incerto.png',null],
 ]
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4199','--strictPort'],{cwd:root+'/frontend',stdio:['ignore','pipe','pipe']})
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',port,'--strictPort'],{cwd:snapshot+'/frontend',stdio:['ignore','pipe','pipe']})
 let serverLog='';server.stdout.on('data',d=>serverLog+=d);server.stderr.on('data',d=>serverLog+=d)
 let browser
 await fs.mkdir(out, {recursive:true})
@@ -74,7 +76,7 @@ try {
  for(const [size,width,height] of [['desktop',1440,900],['mobile',390,844]]) for(const theme of ['claro','escuro']){
   const group=size+'-'+theme
   await fs.mkdir(out+'/png/'+group,{recursive:true})
-  await fs.mkdir(out+'/referencias/'+group,{recursive:true})
+
   for(const [slug,label,role,url,oldDesktop,oldMobile,oldDark] of scenarios){
    if(process.env.ONLY && !process.env.ONLY.split(',').includes(slug))continue
    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'pt-BR',timezoneId:'America/Sao_Paulo',reducedMotion:'reduce'})
@@ -166,10 +168,7 @@ try {
    if(errors.length)throw Error(slug+' page errors '+errors.join('; '))
    const file='png/'+group+'/'+slug+'.png'
    await page.screenshot({path:out+'/'+file,fullPage:true,animations:'disabled'})
-   const oldFile='png/'+group+'/'+slug+'.png'
-   const ref='referencias/'+group+'/'+slug+'.png'
-   try{await fs.copyFile(old+'/'+oldFile,out+'/'+ref)}catch(e){throw Error('reference '+oldFile+' '+e.message)}
-   const entry={slug,label,group,width,height,theme,file,reference:ref,referenceTheme:theme,referenceSource:oldFile,url}; const index=manifest.findIndex(e=>e.slug===slug&&e.group===group); if(index>=0)manifest[index]=entry;else manifest.push(entry)
+   const entry={slug,label,group,width,height,theme,file,url,sourceCommit:source,fixtureVersion:'atrio-visual-v1',locale:'pt-BR',timezone:'America/Sao_Paulo',reducedMotion:'reduce',deviceScaleFactor:1}; const index=manifest.findIndex(e=>e.slug===slug&&e.group===group); if(index>=0)manifest[index]=entry;else manifest.push(entry)
    await fs.writeFile(out+'/manifesto.json',JSON.stringify(manifest,null,2))
    console.log(group,slug,'OK')
    await context.close()
