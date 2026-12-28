@@ -15,3 +15,10 @@ __pycache__/
 .review/
 .DS_Store
 backups/
+
+# Backups and credentials must never enter version control.
+*.dump
+*.backup
+*.pem
+*.key
+*.p12

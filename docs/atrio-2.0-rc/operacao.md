@@ -16,11 +16,77 @@
 - Logs incluem rota, status, duração, categorias de erro e métricas com dimensões limitadas. Correlacionar pelo trace ID. Verificar erros do scheduler, conexões do pool e saturação de quotas antes de repetir operações financeiras. Em timeout de lance ou depósito, recuperar a operação pela chave de idempotência; evitar repetir com uma chave nova.
 - A origem de quota é o peer ASGI. O servidor ignora cabeçalhos de proxy. Antes de publicar, confirmar TLS, encaminhamento WebSocket, isolamento do backend e efeito da concentração de clientes na quota. Qualquer política de proxies confiáveis exige revisão e teste próprios.
 
+## Infraestrutura publicada e migrations
+
+O Render hospeda a aplicação e o Neon hospeda o PostgreSQL 18.7. O banco
+`casa_de_leiloes`, na branch `production`, foi informado na revisão 0007.
+O snapshot inicial informado deve ser conferido pelo operador antes da publicação.
+A auditoria não acessou o banco publicado e não alterou segredos.
+
+O startup da imagem executa `alembic upgrade head` antes de aceitar tráfego.
+A sequência da candidata é 0008 (sessões e contadores), 0009 (operações de
+depósito e versão canônica de lance), 0010 (identificadores opcionais das
+chaves históricas) e 0011 (operações de lance e índices). As colunas de chave
+são anuláveis e as migrations não reescrevem assinaturas existentes.
+Os índices de 0011 são criados de forma convencional e podem bloquear
+escritas durante a criação. Avaliar tamanho, duração e janela em uma cópia
+isolada representativa antes de publicar.
+
+Para ensaiar a transição com dados sintéticos e PostgreSQL descartável, executar
+`bash scripts/rehearse-candidate-migrations.sh <imagem-local>`. O script cria
+uma rede interna e um banco próprios, aplica 0007, insere dados sintéticos,
+atualiza para 0011 e confere valores anteriores, tabelas e índices. O ensaio de
+recuperação usa outro banco descartável e verifica a auditoria criptográfica.
+Nenhum dos dois usa a URL do Neon.
+
 ## Backup e recuperação
 
-O ensaio local usa `pg_dump -Fc`, SHA-256 e `pg_restore --exit-on-error` em banco isolado. Confere revisão e contagens de usuários, lotes e carteiras e exercita downgrade/upgrade de 0011. Não representa um ensaio com dados de produção. Para uma recuperação operacional futura, exigir backup protegido, verificação de checksum, restauração isolada, conferência de integridade financeira e disponibilidade das chaves históricas.
+1. Antes de uma publicação autorizada, confirmar a retenção do snapshot Neon e
+   obter backup recente conforme a política operacional. Verificar acesso às
+   chaves históricas de auditoria e pseudônimos pelo gerenciador de segredos.
+2. Para uma exportação independente autorizada, usar clientes PostgreSQL 18
+   ou compatíveis com o servidor e a URL **direta** do Neon em
+   `BACKUP_DATABASE_URL`, fornecida pelo gerenciador de segredos. Executar
+   `bash scripts/backup-postgres.sh` em máquina confiável. O script exige TLS,
+   cria dump custom, manifesto e SHA-256 em `backups/` com permissões restritas.
+   A URL é passada ao processo pg_dump e pode ser visível a outros processos
+   com acesso ao host. Não usar máquinas compartilhadas. Não registrar a URL
+   nem enviar arquivos ao Git. Transferir o backup para armazenamento privado
+   criptografado e aplicar a política de retenção.
+3. Verificar o SHA-256 e restaurar com `pg_restore --exit-on-error --no-owner
+   --no-acl` somente em uma instância isolada e descartável. Confirmar revisão,
+   contagens, saldos, reservas, liquidações e integridade HMAC com as chaves
+   históricas disponíveis. O comando `python -m app.financial_audit
+   --verify-crypto` exige `ATRIO_DIAGNOSTIC_DATABASE_URL` em loopback e deve ser
+   executado na cópia local isolada, com os segredos fornecidos de forma segura.
+4. A revisão 0011 recusa downgrade com operações de lance persistidas. A 0010
+   recusa identificadores de chave não legados e a 0009 protege operações de
+   depósito e histórico canônico. Não remover registros nem reescrever
+   assinaturas para forçar rollback. Preferir correção adiante.
+5. Em incidente, conter escritas mediante autorização operacional, preservar
+   o estado atual e restaurar uma cópia isolada. Reconciliar operações após o
+   snapshot e obter aprovação explícita para qualquer troca de destino.
+   Validar integridade e compatibilidade antes de retomar tráfego. Uma reversão
+   da aplicação exige suporte ao schema e às chaves presentes.
 
-A revisão 0011 recusa downgrade quando há operações de lance persistidas. A 0010 recusa identificadores de chave não legados. Não remover registros nem reescrever assinaturas para forçar rollback. Preferir correção adiante; se for necessária recuperação, usar backup consistente em ambiente isolado e planejar reconciliação de operações posteriores ao snapshot. Uma reversão de aplicação precisa compreender o esquema e as chaves presentes.
+O ensaio local `bash scripts/rehearse-recovery-local.sh <imagem-local>`
+confere checksum, restauração, contagens, auditoria e o ciclo permitido de
+0011. Os dados sintéticos não comprovam a duração nem a recuperabilidade
+do banco publicado.
+
+## Roteiro de publicação autorizada
+
+1. Conferir o commit e digest exatos, CI verde, SBOM, riscos residuais aceitos,
+   snapshot e ensaio em cópia isolada representativa. Registrar a revisão atual
+   e confirmar a janela de manutenção e o plano de recuperação.
+2. Conferir no Render a configuração segura de origem, URL do Neon e chaves
+   históricas, sem expor seus valores. Confirmar TLS, proxy, quotas e WebSocket.
+3. Com autorização específica, publicar o artefato aprovado. O startup aplica
+   as migrations. Acompanhar logs sanitizados e confirmar a revisão 0011.
+4. Validar SPA, leitura da vitrine, autenticação, carteira e WebSocket.
+   Confirmar operações financeiras por procedimento autorizado e monitorar erros,
+   latência e conexões. Em falha, interromper a publicação e seguir o plano
+   de recuperação. Esta auditoria não executa publicação.
 
 ## Checklist para publicação futura
 

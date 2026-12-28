@@ -1,3 +1,5 @@
+> **Registro histórico.** O PostgreSQL publicado foi migrado para Neon. Consulte o [roteiro atual](atrio-2.0-rc/operacao.md) para backup e recuperação.
+
 # Preservação do PostgreSQL do ÁTRIO na Render
 
 **Prazo informado pela Render:** suspensão em **23/11/2026** para o banco
@@ -30,17 +32,17 @@ original até a nova aplicação ter sido validada.
    do servidor (mesma versão principal ou mais nova). No Mac,
    `brew install libpq` fornece os clientes; coloque seu diretório
    `bin` no `PATH` se necessário.
-2. No painel da Render, copie a **External Database URL** da instância
-   exata `casa-de-leiloes-db`; ela é um segredo. Não envie por chat,
+2. Para o procedimento atual, obtenha a URL direta do Neon pelo gerenciador
+   de segredos autorizado. A URL é um segredo. Não envie por chat,
    não cole em commits e não tire capturas de tela mostrando a senha.
-3. No terminal confiável, configure `RENDER_EXTERNAL_DATABASE_URL`
+3. No terminal confiável, configure `BACKUP_DATABASE_URL`
    sem gravar o valor no repositório nem no histórico do shell. Prefira
    o gerenciador de segredos da sua máquina.
 4. Da raiz do repositório, rode:
 
 ```bash
-bash -n scripts/backup-render-postgres.sh
-bash scripts/backup-render-postgres.sh
+bash -n scripts/backup-postgres.sh
+bash scripts/backup-postgres.sh
 ```
 
 O script gera em `backups/` um arquivo `.dump` (formato custom do PostgreSQL),

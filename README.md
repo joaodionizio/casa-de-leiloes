@@ -172,14 +172,13 @@ e no [CI](https://github.com/joaodionizio/casa-de-leiloes/actions/workflows/qual
 as alterações desse Pull Request não devem ser consideradas publicadas até o
 merge e o deploy serem executados e testados separadamente.
 
-### Preservação do banco de demonstração
+### Banco publicado e recuperação
 
-O banco PostgreSQL gratuito da Render tem suspensão informada para **23/11/2026**.
-As alterações desta PR não realizam backup nem upgrade automaticamente. Antes
-que expire, execute o [procedimento de exportação e teste de restauração](docs/PRESERVACAO-BANCO-RENDER.md)
-em um ambiente confiável e mantenha a cópia fora do Git. Para um portfólio de
-longo prazo, prefira uma instância persistente adequada ou migre o banco com
-a mesma abordagem de backup/restauração.
+A aplicação é hospedada no Render e utiliza PostgreSQL no Neon. O procedimento
+de backup, atualização de schema e recuperação está no
+[roteiro operacional da candidata](docs/atrio-2.0-rc/operacao.md).
+O [registro da antiga infraestrutura Render](docs/PRESERVACAO-BANCO-RENDER.md)
+é histórico. Mantenha dumps e credenciais fora do Git.
 
 ## Instalação e execução local
 

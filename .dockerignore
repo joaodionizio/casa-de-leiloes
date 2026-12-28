@@ -31,3 +31,11 @@ backend/tests
 
 .DS_Store
 **/.DS_Store
+
+# Arquivos privados e backups locais não entram no contexto de build.
+backups
+**/*.dump
+**/*.backup
+**/*.pem
+**/*.key
+**/*.p12

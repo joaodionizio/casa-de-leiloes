@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Export a private Render Postgres snapshot to the ignored local backups/ folder.
+# Export a private PostgreSQL snapshot to the ignored local backups/ folder.
 # This script reads production data, but never modifies it or runs a restore.
 set -Eeuo pipefail
 umask 077
 
-if [[ -z "${RENDER_EXTERNAL_DATABASE_URL:-}" ]]; then
-  echo "Configure RENDER_EXTERNAL_DATABASE_URL with the external Render connection URL." >&2
+if [[ -z "${BACKUP_DATABASE_URL:-}" ]]; then
+  echo "Configure BACKUP_DATABASE_URL with the direct PostgreSQL connection URL." >&2
   exit 2
 fi
-if [[ ! "${RENDER_EXTERNAL_DATABASE_URL}" =~ ^postgres(ql)?:// ]]; then
-  echo "RENDER_EXTERNAL_DATABASE_URL must be a PostgreSQL URL." >&2
+if [[ ! "${BACKUP_DATABASE_URL}" =~ ^postgres(ql)?:// ]]; then
+  echo "BACKUP_DATABASE_URL must be a PostgreSQL URL." >&2
   exit 2
 fi
 for tool in pg_dump pg_restore shasum; do
@@ -27,7 +27,7 @@ timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
 temp="$(mktemp "$destination/.pending-XXXXXXXX")"
 nonce="${temp##*/}"
 nonce="${nonce#.pending-}"
-archive="$destination/atrio-render-$timestamp-$nonce.dump"
+archive="$destination/atrio-postgres-$timestamp-$nonce.dump"
 manifest="${archive%.dump}.manifest.txt"
 checksum="$archive.sha256"
 completed=0
@@ -40,7 +40,7 @@ trap cleanup EXIT
 
 # SSL is required for external access. No URI or credential is printed.
 PGSSLMODE=require pg_dump \
-  --dbname="$RENDER_EXTERNAL_DATABASE_URL" \
+  --dbname="$BACKUP_DATABASE_URL" \
   --format=custom \
   --no-owner \
   --no-acl \

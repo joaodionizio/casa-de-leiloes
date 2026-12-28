@@ -39,8 +39,8 @@ jobs:
         run: |
           uv python install 3.13
           uv sync --frozen --directory backend
-          npm ci --prefix frontend
-          npm ci --prefix tools/openapi
+          npm ci --ignore-scripts --prefix frontend
+          npm ci --ignore-scripts --prefix tools/openapi
       - name: Verify generated HTTP contracts
         run: |
           uv run --directory backend python ../scripts/openapi-contracts.py --check
@@ -50,7 +50,8 @@ jobs:
       - name: Validate shell scripts
         run: |
           bash -n verify.sh
-          bash -n scripts/backup-render-postgres.sh
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/rehearse-candidate-migrations.sh
           bash -n scripts/smoke-docker-local.sh
           sh -n backend/scripts/start.sh
       - name: Audit npm dependencies
@@ -76,6 +77,8 @@ jobs:
         run: npm run test:e2e -- real-stack --workers=1
       - name: Smoke official image
         run: bash scripts/smoke-docker-local.sh casa-de-leiloes:verify
+      - name: Rehearse published revision upgrade on isolated PostgreSQL
+        run: bash scripts/rehearse-candidate-migrations.sh casa-de-leiloes:verify
       - name: Rehearse backup and recovery on isolated PostgreSQL
         run: bash scripts/rehearse-recovery-local.sh casa-de-leiloes:verify
       - name: Install Trivy
