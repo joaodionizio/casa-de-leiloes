@@ -198,6 +198,10 @@ maiores, reforçando a limitação da medição local.
 
 ## Entrega remota
 
-A execução remota e seu resultado são registrados nos checks da Pull Request
-em rascunho da candidata. A PR #1 permanece aberta. A publicação exige
-a autorização operacional descrita no roteiro.
+A [PR #5](https://github.com/joaodionizio/casa-de-leiloes/pull/5) consolida
+a candidata em rascunho e referencia a PR #1, que permanece aberta.
+A primeira execução da CI revelou ausência de configuração de autenticação
+na importação usada pelo gerador de contratos. O passo passou a gerar chaves
+sintéticas efêmeras, restritas à execução de contratos. A reprodução local
+sem chaves herdadas passou. O resultado remoto atualizado consta nos checks
+da PR #5. A publicação exige a autorização operacional descrita no roteiro.
