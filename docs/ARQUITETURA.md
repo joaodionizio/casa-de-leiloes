@@ -8,17 +8,24 @@
 > e `/api/*` como estão). O texto abaixo, escrito antes do rebranding, preserva
 > "Casa de Leilões" onde descreve decisões anteriores.
 
-Fase: **ARQUITETURA CONCLUÍDA; IMPLEMENTAÇÃO EM ANDAMENTO**. O estado original
-pré-código foi superado: há implementação das stories dos Epics 1, 2 e 3.
-As ADs abaixo preservam suas decisões e alternativas históricas; o estado vivo
-de entrega fica no sprint e o fechamento operacional segue
-`docs/FECHAMENTO-DE-EPICO.md`. Questões restantes são de implementação.
-Esta atualização de cabeçalho (26/10/2026) não declara o Epic 3 encerrado.
+Estado em 28/12/2026: **ÁTRIO 2.0 publicado**. A aplicação permanece um monólito
+FastAPI + React na mesma origem, com PostgreSQL no Neon e Render para a aplicação.
+O banco publicado está na revisão Alembic 0011. As decisões abaixo preservam
+seu contexto e alternativas históricas; as evoluções posteriores estão nos
+fechamentos das fases, nas políticas de segurança e no
+[registro de publicação](atrio-2.0-rc/publicacao-2.0.0.md).
 
 Todas as decisões abaixo (AD-1 a AD-32) são **vinculantes**: código que as
 contraria está errado. Para mudar uma, altero primeiro este documento. Toda
 decisão tem a alternativa descartada; onde eu não registrei uma, está escrito.
 As decisões AD-19 a AD-30 correspondem às antigas perguntas Q1 a Q12 (AD-18 + n).
+
+## Estado arquitetural da versão 2.0
+
+- Backend: rotas, regras de domínio, consultas e integridade separadas; transações PostgreSQL, sessões revogáveis, quotas e operações idempotentes.
+- Frontend: controladores de sessão e sala, recuperação financeira entre abas, validadores de runtime e contratos HTTP gerados. Consulte [arquitetura frontend](ARQUITETURA-FRONTEND.md).
+- Segurança: [bloco A](SEGURANCA-BLOCO-A.md), [bloco B](SEGURANCA-BLOCO-B.md), [bloco C](SEGURANCA-BLOCO-C.md). Rotação de chaves por ID, preservando histórico; não descartar chaves legadas.
+- Operação: [runbook](atrio-2.0-rc/operacao.md) e [publicação](atrio-2.0-rc/publicacao-2.0.0.md). Seed apenas local, backup independente e restauração validada; o schema publicado é 0011.
 
 ## Quadro-resumo
 
@@ -37,7 +44,7 @@ As decisões AD-19 a AD-30 correspondem às antigas perguntas Q1 a Q12 (AD-18 + 
 | AD-11 | JWT em cookie HttpOnly, mesma origem; Argon2; papéis técnicos `AUCTIONEER` e `BIDDER`; stream da sala público | Token em localStorage; JWT na URL; sessão no banco; nomes técnicos em português | Revogação por sessão no servidor (AD-32) |
 | AD-12 | Art Institute of Chicago; snapshot no lote; seed offline com fixtures | Scryfall; Open Library | Dados de negócio leem só o nosso banco |
 | AD-13 | Cadeia SHA-256 + âncora HMAC (`AUDIT_HMAC_SECRET`) | Só SHA-256; só HMAC sem âncora; trigger como mecanismo principal | Auditoria detecta 5 tipos de adulteração |
-| AD-14 | Um Web Service gratuito no Render (FastAPI + API + WebSocket + SPA) e PostgreSQL gratuito; `GET /health`; primeiro deploy no épico 1 | Railway Hobby pago; Render pago; Fly.io; front e back separados | Cold start e limites do banco gratuito aceitos |
+| AD-14 | Um Web Service gratuito no Render (FastAPI + API + WebSocket + SPA); PostgreSQL migrado do Render para Neon na versão 2.0; `GET /health` | Railway Hobby pago; Render pago; Fly.io; front e back separados | Cold start da aplicação e limites do banco hospedado permanecem |
 | AD-15 | Identidade de catálogo de museu / casa de leilões de arte; tokens CSS próprios; dark mode depois | "Mesa de pregão"; UI kit genérico | Estados não dependem só de cor |
 | AD-16 | Fluxo vertical completo primeiro | Desenvolver todas as camadas em paralelo antes de fechar um fluxo ponta a ponta | Cortar opcionais sem comprometer o obrigatório |
 | AD-17 | Testes críticos em PostgreSQL real | Não informada | Cobrem concorrência e adulteração |

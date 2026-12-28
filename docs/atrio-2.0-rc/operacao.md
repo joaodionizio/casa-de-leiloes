@@ -1,4 +1,6 @@
-# ÁTRIO 2.0 — operação da candidata
+# ÁTRIO 2.0 — operação e manutenção
+
+Versão 2.0.0 publicada em 28/12/2026. Veja o [registro da publicação](publicacao-2.0.0.md). Os procedimentos abaixo destinam-se a futuras atualizações autorizadas.
 
 ## Preparação local
 
@@ -18,10 +20,11 @@
 
 ## Infraestrutura publicada e migrations
 
-O Render hospeda a aplicação e o Neon hospeda o PostgreSQL 18.7. O banco
-`casa_de_leiloes`, na branch `production`, foi informado na revisão 0007.
-O snapshot inicial informado deve ser conferido pelo operador antes da publicação.
-A auditoria não acessou o banco publicado e não alterou segredos.
+O Render hospeda a aplicação e o Neon hospeda o PostgreSQL. O banco
+`casa_de_leiloes`, na branch `production`, foi confirmado na revisão 0011 após
+a publicação. A origem 0007 foi ensaiada em cópia restaurada com PostgreSQL
+18.7. Nenhum segredo foi rotacionado. Antes de futuras atualizações, confirmar
+snapshot/retenção, revisão efetiva e backup recente.
 
 O startup da imagem executa `alembic upgrade head` antes de aceitar tráfego.
 A sequência da candidata é 0008 (sessões e contadores), 0009 (operações de
@@ -86,7 +89,7 @@ do banco publicado.
 4. Validar SPA, leitura da vitrine, autenticação, carteira e WebSocket.
    Confirmar operações financeiras por procedimento autorizado e monitorar erros,
    latência e conexões. Em falha, interromper a publicação e seguir o plano
-   de recuperação. Esta auditoria não executa publicação.
+   de recuperação. O registro histórico da publicação 2.0.0 está em [publicacao-2.0.0.md](publicacao-2.0.0.md).
 
 ## Checklist para publicação futura
 

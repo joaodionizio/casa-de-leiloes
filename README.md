@@ -1,7 +1,8 @@
-# ÁTRIO — Leilões de Arte
+# ÁTRIO 2.0 — Leilões de Arte
 
-A baseline local de qualidade, os procedimentos de validação e os riscos
-residuais estão registrados no [encerramento da Fase 0.5](docs/FECHAMENTO-FASE-0.5.md).
+**Versão 2.0.0 · publicada em 28/12/2026** · [Aplicação](https://casa-de-leiloes-i1xr.onrender.com) · [CI da versão publicada](https://github.com/joaodionizio/casa-de-leiloes/actions/runs/52221586616) · [Changelog](CHANGELOG.md)
+
+Projeto de portfólio full stack de uma casa de leilões, desenvolvido para o Desafio Elite Dev — Verzel. O foco da evolução 2.0 é a confiabilidade das operações concorrentes, a rastreabilidade financeira, a segurança, a experiência editorial responsiva e uma publicação reproduzível. Não há dinheiro real.
 
 Casa de leilões de obras de arte de domínio público do Art Institute of Chicago,
 com lances em tempo real, carteira simulada, anti-sniping, liquidação, auditoria
@@ -9,7 +10,7 @@ de integridade e comprovante compartilhável. Todos os valores são fictícios.
 
 **Aplicação publicada: [abrir o ÁTRIO](https://casa-de-leiloes-i1xr.onrender.com).**
 
-**Requisitos obrigatórios e opcionais concluídos e validados em produção.**
+**Entrega 2.0:** 3.250 testes únicos aprovados na candidata, CI remota aprovada no merge, publicação Render + Neon e migração preservando os registros existentes. [Registro da publicação](docs/atrio-2.0-rc/publicacao-2.0.0.md).
 
 | Autoria | Desafio | Stack principal |
 | --- | --- | --- |
@@ -68,9 +69,9 @@ As contas são compartilhadas; saldos e lotes podem ter mudado com outros testes
 12. **Confira sessão e papéis.** Leiloeiro não deposita nem dá lance; licitante
     não cria lote. Faça logout e confira que as áreas privadas pedem login.
 
-O seed oferece um lote demo com janela inicial de 72 h, sem saldo ou lances
-iniciais. Use-o para explorar a disputa; crie o lote curto do passo 3 para ver a
-liquidação. Vitrine e painéis privados precisam de recarga para renovar seus dados.
+O seed local cria um lote demo com janela inicial de 72 h, sem saldo ou lances
+iniciais. Em produção, o seed fica desativado; as contas existentes são preservadas.
+Se não houver lote ativo, crie o lote curto do passo 3 para ver a liquidação. Vitrine e painéis privados precisam de recarga para renovar seus dados.
 
 ## O que foi entregue
 
@@ -87,7 +88,7 @@ Os itens abaixo atendem ao [enunciado do desafio](docs/desafio-elite-dev.md).
 | Liquidação | Débito/crédito e comprovante idempotentes; fechamento sem vencedor quando não há lances. |
 | Auditoria e privacidade | Histórico público completo, SHA-256 encadeado, âncora HMAC e pseudônimos por lote. |
 | Comprovante e Meus arremates | Link público compartilhável; participações e vitórias na área do licitante. |
-| Deploy e dados demo | Aplicação publicada; um leiloeiro, dois licitantes e lote aberto semeados no boot. |
+| Deploy e dados demo | Aplicação publicada; contas e lote demonstrativos existentes preservados; seed exclusivamente local e opt-in. |
 
 | Opcional | Implementação entregue |
 | --- | --- |
@@ -133,7 +134,7 @@ maiúsculas, números e símbolos. O cadastro cria carteira zero e leva ao login
 | --- | --- |
 | Backend | Python 3.13, FastAPI, SQLAlchemy síncrono, PostgreSQL, Alembic e psycopg 3 em `backend/`. |
 | Frontend | React, TypeScript, Vite e tokens CSS próprios em `frontend/`. |
-| Infraestrutura | Docker multi-stage, Compose para banco local e Render; SPA/API/WS na mesma origem. |
+| Infraestrutura | Docker multi-stage Alpine, Compose para PostgreSQL local, Render para aplicação e Neon para persistência; SPA/API/WS na mesma origem. |
 
 Escolhi um monólito com um processo de aplicação: era suficiente para o desafio,
 concentra transações no PostgreSQL e simplifica cookie, publicação e comunicação.
@@ -166,17 +167,15 @@ compatíveis, para não interromper testes, scripts e integrações durante a
 migração. Os testes de concorrência, liquidação e integridade seguem usando
 PostgreSQL real; a UI é verificada também no Chromium. O histórico de alterações
 está no [Pull Request de qualidade](https://github.com/joaodionizio/casa-de-leiloes/pull/1)
-e no [CI](https://github.com/joaodionizio/casa-de-leiloes/actions/workflows/quality.yml).
+e na [PR #5 — ÁTRIO 2.0](https://github.com/joaodionizio/casa-de-leiloes/pull/5), ambas integradas à main. O [CI](https://github.com/joaodionizio/casa-de-leiloes/actions/workflows/quality.yml) verifica o gate integral e as auditorias.
 
-**Importante:** o endereço público da Render apresenta o último deploy realizado;
-as alterações desse Pull Request não devem ser consideradas publicadas até o
-merge e o deploy serem executados e testados separadamente.
+**Publicação:** o Render executa o merge `3e0762c`; alterações documentais posteriores não implicam um novo deploy automático. Consulte o [registro de publicação](docs/atrio-2.0-rc/publicacao-2.0.0.md).
 
 ### Banco publicado e recuperação
 
 A aplicação é hospedada no Render e utiliza PostgreSQL no Neon. O procedimento
 de backup, atualização de schema e recuperação está no
-[roteiro operacional da candidata](docs/atrio-2.0-rc/operacao.md).
+[roteiro operacional](docs/atrio-2.0-rc/operacao.md).
 O [registro da antiga infraestrutura Render](docs/PRESERVACAO-BANCO-RENDER.md)
 é histórico. Mantenha dumps e credenciais fora do Git.
 
@@ -189,7 +188,7 @@ diretório do terminal. Não há chave da AIC a configurar.
 
 ```bash
 ( cd backend && uv sync --frozen )
-( cd frontend && npm ci )
+( cd frontend && npm ci --ignore-scripts )
 docker compose up -d --wait postgres
 ```
 
@@ -261,7 +260,10 @@ A rede acima pressupõe o nome padrão do projeto Compose. A imagem roda sem roo
 e inicia migrations → seed opcional → catch-up → scheduler → tráfego. Para a demonstração local, passe `-e ENABLE_DEMO_SEED=1` ao Docker. No Render, um Web
 Service Docker usa `DATABASE_URL` do PostgreSQL, `APP_ORIGIN` HTTPS e os três
 segredos definidos no provedor; `PORT` vem da plataforma e `SPA_DIST_DIR` da
-imagem. Preserve os segredos de integridade: não há rotação suportada.
+imagem. O seed deve permanecer desativado em produção. A rotação de chaves
+históricas é suportada por IDs e mapas, com retenção de todas as chaves necessárias;
+consulte [Segurança do Bloco C](docs/SEGURANCA-BLOCO-C.md). Nunca substitua
+ou descarte diretamente as chaves históricas.
 
 ## Testes e alcance da verificação
 
@@ -301,13 +303,22 @@ de testar. O banco padrão da aplicação durante pytest é redirecionado ao ban
 descartável validado; o gate `verify.sh` fixa as URLs locais do Compose,
 independentemente das URLs exportadas previamente.
 
-**Evidência final registrada:** 2.446 testes backend, 206 Node e 355 Playwright
-aprovados no gate com E2E; sete real-stack aprovados separadamente, sem contá-los
-como execução do gate padrão. O [re-review final dos opcionais](_bmad-output/implementation-artifacts/code-review-r6-opt-01-rereview.md)
-confere o gate após a última correção; o [fechamento](docs/FECHAMENTO-EPICO-6.md)
-registra o opt-in e o [smoke público final](_bmad-output/implementation-artifacts/smoke-publico-final-6-5-6-7.md)
-comprova os fluxos publicados no recorte descrito. São resultados anteriores a
-esta revisão documental, sem nova execução funcional.
+### Baseline da versão 2.0.0
+
+| Suíte | Aprovados |
+| --- | ---: |
+| Backend PostgreSQL | 2.593 |
+| Frontend Node | 242 |
+| Playwright convencional | 408 |
+| Playwright real-stack separado | 7 |
+| **Total único** | **3.250** |
+
+Os sete cenários real-stack são contados uma única vez. A [CI da candidata](https://github.com/joaodionizio/casa-de-leiloes/actions/runs/52217383903)
+e a [CI da main publicada](https://github.com/joaodionizio/casa-de-leiloes/actions/runs/52221586616)
+passaram. Incluem contratos, lint, tipos, Docker, smoke, recuperação e auditorias.
+Os números descrevem a evidência da candidata, não uma contagem independente
+de testes novos em produção. O [registro de publicação](docs/atrio-2.0-rc/publicacao-2.0.0.md)
+distingue as verificações locais, CI e ambiente publicado.
 
 ## Segurança e integridade
 
@@ -333,9 +344,12 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 - **Tempo real e escala:** um processo, sem outbox/replay. Falha entre commit e
   publicação pode perder o evento; reconnect/snapshot recupera o estado. Há
   leituras O(n) do histórico e listagens sem paginação no servidor.
-- **Resultado incerto:** timeout após commit não prova falha. Sem
-  `Idempotency-Key`, repetir manualmente depósito/criação pode duplicar o efeito;
-  confira o estado antes de tentar de novo. Não há reenvio automático de lance.
+- **Resultado incerto:** timeout após commit não prova falha. Lances e depósitos
+  da interface mantêm a chave de idempotência em um registro local e permitem
+  consultar e recuperar explicitamente a tentativa com a chave original.
+  Falhas de armazenamento bloqueiam novos envios quando detectadas. Limpeza dos
+  dados do navegador pode perder a chave; sem chave, uma nova operação pode
+  duplicar o efeito. Não há retry automático de POST financeiro.
 - **Autenticação:** logout revoga a sessão apresentada no PostgreSQL. O cadastro
   público permite os dois papéis e informa duplicidade de e-mail. Há limites de
   tentativas e de operações sensíveis. Recuperação de senha e confirmação de
@@ -344,8 +358,9 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
   existentes permanecem disponíveis. No smoke final, o destino oficial do link
   da coleção apresentou Cloudflare/403: ressalva LOW externa, sem defeito do
   ÁTRIO confirmado; busca e criação pela API continuaram funcionais.
-- **Integridade:** sem rotação de segredos ou proteção contra controle total de
-  aplicação/banco/segredos. Trocar segredos de integridade afeta lotes existentes.
+- **Integridade:** a rotação coordenada por ID é suportada, mas perder chaves
+  históricas inviabiliza verificações correspondentes. Não há proteção absoluta
+  contra controle total de aplicação, banco e segredos.
 - **Demonstração e navegador:** sem dinheiro real, gateway ou ledger de movimentos.
   Contas demo são compartilhadas; o seed não zera seu uso. Validação de navegador
   concentrou-se em Chromium, com verificações desktop/mobile até 320 px.
@@ -354,7 +369,10 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 
 - [Arquitetura e decisões](docs/ARQUITETURA.md).
 - [Onde e como usei IA](docs/uso_de_ia.md).
-- [Fechamento e trilha de validação final](docs/FECHAMENTO-EPICO-6.md).
+- [Fechamento e trilha histórica do desafio](docs/FECHAMENTO-EPICO-6.md).
+- [Publicação 2.0.0](docs/atrio-2.0-rc/publicacao-2.0.0.md) e [notas de versão](docs/atrio-2.0-rc/notas-versao-2.0.0.md).
+- [Auditoria consolidada de código](docs/atrio-2.0-rc/auditoria-final.md), [segurança de build](docs/atrio-2.0-rc/seguranca-build.md) e [operação](docs/atrio-2.0-rc/operacao.md).
+- [Arquitetura frontend e redesign](docs/ARQUITETURA-FRONTEND.md), [refinamento visual](docs/FECHAMENTO-FASE-6.4.md).
 - [Planejamento, specs, stories e reviews](_bmad-output/).
 
 ## Contratos HTTP e tipos TypeScript
@@ -364,7 +382,7 @@ O documento versionado fica em `contracts/openapi.json` e as declarações em
 `frontend/src/generated/openapi.d.ts`. Os clientes continuam usando `apiFetch`
 e validando respostas desconhecidas em runtime. Os tipos gerados não validam JSON.
 
-Na raiz, instale as dependências isoladas com `npm ci --prefix tools/openapi` e
+Na raiz, instale as dependências isoladas com `npm ci --ignore-scripts --prefix tools/openapi` e
 as do backend com `uv sync --frozen --directory backend`. Gere os arquivos com
 `uv run --directory backend python ../scripts/openapi-contracts.py`. Para
 verificar sem escrever, acrescente `--check`. A verificação de repetibilidade
@@ -378,6 +396,6 @@ PostgreSQL. O gerador openapi-typescript 7.13.0 usa TypeScript 5.9.3 em
 `tools/openapi` por causa do peer declarado. O frontend permanece em
 TypeScript 6. O processo cobre HTTP e não descreve mensagens WebSocket.
 
-## ÁTRIO 2.0: candidata local
+## ÁTRIO 2.0: manutenção
 
-O [relatório da Fase 9](docs/atrio-2.0-rc/relatorio.md) reúne os resultados de segurança e validação. O [roteiro operacional](docs/atrio-2.0-rc/operacao.md) descreve instalação, recuperação e critérios de publicação. Os SBOMs e o registro de achados estão na mesma pasta do relatório.
+O [relatório da Fase 9](docs/atrio-2.0-rc/relatorio.md) e a auditoria final preservam a evidência histórica. A varredura local da candidata reportou zero HIGH/CRITICAL no runtime e 23 HIGH no estágio de build (npm embarcado); não é uma garantia de ausência de vulnerabilidades. Os SBOMs e achados estão na mesma pasta. Permanecem recomendados backups privados criptografados, revisão de dependências e validação manual de acessibilidade. O [registro de publicação](docs/atrio-2.0-rc/publicacao-2.0.0.md) descreve os limites da verificação em produção.

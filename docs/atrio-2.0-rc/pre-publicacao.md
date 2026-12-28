@@ -1,4 +1,6 @@
-# ÁTRIO 2.0 — checklist definitivo de pré-publicação
+# ÁTRIO 2.0 — checklist histórico de pré-publicação
+
+> **Entrega publicada em 28/12/2026.** Este documento registra o plano anterior ao deploy; o [registro de execução](publicacao-2.0.0.md) distingue itens aprovados e pendências. Os checkboxes originais permanecem como roteiro histórico, não como status atual.
 
 ## Parecer técnico
 
