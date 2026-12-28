@@ -639,3 +639,23 @@ def test_keyed_deposit_and_bid_serialize_on_wallet(
     assert isinstance(outcome[0], PlacedBid if deposit_first else DepositOperation)
     assert wallet_row(seeded, BOB) == (25_000, 10_000)
     assert_invariants(seeded)
+
+
+@pytest.mark.parametrize("lot_count", [1, 4])
+def test_sustained_local_bid_contention(seeded, lot_count):
+    """More simultaneous writers, with both hot and distributed lots."""
+    users = [add_bidder(seeded, 1_000_000) for _ in range(12)]
+    lots = [
+        live_lot(seeded, starting_bid_cents=10_000, min_increment_cents=1_000)
+        for _ in range(lot_count)
+    ]
+    outcome = free_race(seeded, lots, users, rounds_per_user=4)
+    assert len(outcome) == 48
+    for item in outcome:
+        assert isinstance(item, (PlacedBid, BidRefusal)), item
+        if isinstance(item, BidRefusal):
+            assert item in (BidRefusal.BELOW_MINIMUM, BidRefusal.ALREADY_WINNING)
+    accepted = sum(isinstance(item, PlacedBid) for item in outcome)
+    assert accepted > 0
+    assert sum(len(bid_rows(seeded, lot)) for lot in lots) == accepted
+    assert_invariants(seeded)
