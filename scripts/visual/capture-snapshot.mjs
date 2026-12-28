@@ -86,6 +86,9 @@ try {
     return u.origin===base?route.continue():route.abort('blockedbyclient')
    })
    const page=await context.newPage()
+   // Congela a apresentação temporal antes de carregar cada cenário.
+   await page.clock.install({time:new Date('2026-10-25T14:30:00Z')})
+   await page.clock.pauseAt(new Date('2026-10-25T14:30:01Z'))
    const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log('console',m.text())});page.on('requestfailed',r=>console.log('failed',r.url(),r.failure()))
    await mockApi(page,{lots,session:role,myLots,rooms:{[live.id]:{bids:liveBids},[ended.id]:{bids:winner}},wallet:{total:1200000,committed:181000}})
    await page.route('**/api/lots/mine',r=>r.fulfill({json:{as_of:'2026-10-25T14:30:00.123456Z',total_received_cents:181000,
@@ -117,7 +120,7 @@ try {
     socket.onMessage(data=>{try{const msg=JSON.parse(String(data));if(msg.type==='ping')socket.send(JSON.stringify({type:'pong',id:msg.id}))}catch{}})
     if(!socket.url().includes(ended.id))socket.send(JSON.stringify({type:'room_snapshot',lot_id:live.id,room:liveRoom}))
    })
-   await page.goto(base+url,{waitUntil:'networkidle'})
+   await page.goto(base+url,{waitUntil:'domcontentloaded'})
    const wait=async selector=>page.locator(selector).first().waitFor({state:'visible',timeout:15000})
    if(slug==='vitrine'){try{await wait('.featured')}catch(e){console.log('BODY',await page.locator('body').innerText(),errors,'SERVER',serverLog.slice(-2000));throw e}}
    if(slug==='sala-ao-vivo'||slug==='lance-incerto'){await wait('.bid-form');await page.getByText('Sala conectada',{exact:false}).first().waitFor()}
@@ -156,10 +159,13 @@ try {
     await page.getByRole('button',{name:'Depositar'}).click()
     await page.getByRole('button',{name:'Verificar depósito'}).waitFor()
    }
+   const heightToCapture=await page.evaluate(()=>document.documentElement.scrollHeight)
+   for(let y=0;y<heightToCapture;y+=700){
+    await page.evaluate(position=>window.scrollTo(0,position),y)
+    await page.waitForTimeout(70)
+   }
    await page.evaluate(async()=>{
     await document.fonts.ready
-    const h=document.documentElement.scrollHeight
-    for(let y=0;y<h;y+=700){window.scrollTo(0,y);await new Promise(r=>setTimeout(r,70))}
     await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))
     window.scrollTo(0,0)
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
@@ -168,7 +174,7 @@ try {
    if(errors.length)throw Error(slug+' page errors '+errors.join('; '))
    const file='png/'+group+'/'+slug+'.png'
    await page.screenshot({path:out+'/'+file,fullPage:true,animations:'disabled'})
-   const entry={slug,label,group,width,height,theme,file,url,sourceCommit:source,fixtureVersion:'atrio-visual-v1',locale:'pt-BR',timezone:'America/Sao_Paulo',reducedMotion:'reduce',deviceScaleFactor:1}; const index=manifest.findIndex(e=>e.slug===slug&&e.group===group); if(index>=0)manifest[index]=entry;else manifest.push(entry)
+   const entry={slug,label,group,width,height,theme,file,url,sourceCommit:source,fixtureVersion:'atrio-visual-v1',clock:'2026-10-25T14:30:01Z',locale:'pt-BR',timezone:'America/Sao_Paulo',reducedMotion:'reduce',deviceScaleFactor:1}; const index=manifest.findIndex(e=>e.slug===slug&&e.group===group); if(index>=0)manifest[index]=entry;else manifest.push(entry)
    await fs.writeFile(out+'/manifesto.json',JSON.stringify(manifest,null,2))
    console.log(group,slug,'OK')
    await context.close()

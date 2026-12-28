@@ -50,7 +50,7 @@ def main():
             key = (item["group"], item["slug"])
             conditions = {k: item[k] for k in (
                 "slug", "label", "group", "width", "height", "theme", "url",
-                "fixtureVersion", "locale", "timezone", "reducedMotion", "deviceScaleFactor"
+                "fixtureVersion", "clock", "locale", "timezone", "reducedMotion", "deviceScaleFactor"
             )}
             entry = entries.setdefault(key, {**conditions, "captures": {}})
             if any(entry[k] != v for k, v in conditions.items()):
