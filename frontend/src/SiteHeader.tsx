@@ -104,11 +104,12 @@ function SiteHeader({
         )}
         {user !== null && (
           <div className="account">
-            <span className="account-email" title={user.email}>
-              {user.email}
+            <span className="account-identity">
+              <span className="account-email" title={user.email}>
+                {user.email}
+              </span>
+              <span className="account-role">{roleLabel(user.role)}</span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="account-role">{roleLabel(user.role)}</span>
             <button
               type="button"
               className="button button-secondary"

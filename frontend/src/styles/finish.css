@@ -1,0 +1,79 @@
+/* Ajustes finais de leitura e estados da interface. */
+.account-identity {
+  display: flex;
+  align-items: baseline;
+  gap: .125rem .625rem;
+  min-width: 0;
+}
+.account-role { color: var(--color-muted); font-size: .875rem; }
+.account .button { flex: none; }
+
+@media (min-width: 90rem) {
+  .page-container { max-width: 90rem; }
+  .featured-info { padding-inline: clamp(2rem, 3.5vw, 4rem); }
+  .wallet, .my-wins, .catalog, .my-lots { max-width: 80rem; margin-inline: auto; }
+}
+
+.login-section.main-column, .register-section.main-column {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+.register-section.main-column { max-width: 40rem; }
+.auth-identity { padding-bottom: 1rem; border-bottom: 1px solid var(--color-border); }
+.auth-kicker {
+  color: var(--color-muted);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin: 0 0 .25rem;
+}
+.login-section h1, .register-section h1 { margin: 0; }
+.auth-intro { color: var(--color-muted); margin: .5rem 0 1.5rem; }
+.login-demo { background: var(--color-surface-subtle); }
+
+.account-page-heading, .lot-row, .my-win { min-width: 0; }
+.lot-row, .my-win { border-color: var(--color-border); }
+.lot-row-title, .my-win h2 { overflow-wrap: anywhere; }
+.lot-review-summary, .wallet-deposit, .receipt-details {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+/* O halo acompanha a área da obra e conserva a máscara e a proporção. */
+.featured-art {
+  background: radial-gradient(ellipse at 48% 44%, var(--color-art-halo), var(--color-art-field-edge) 73%);
+}
+.featured-art .artwork-image-large { isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  .button, .site-nav-item, .rail-link .artwork-image-card {
+    transition: background-color 160ms var(--ease-quiet), border-color 160ms var(--ease-quiet),
+      color 160ms var(--ease-quiet), box-shadow 160ms var(--ease-quiet);
+  }
+}
+@media (max-width: 40rem) {
+  .site-header-inner .account {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: stretch;
+    justify-content: space-between;
+    padding-block: .25rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .account-identity { flex: 1; flex-direction: column; gap: 0; overflow: hidden; }
+  .account .account-email { max-width: 100%; }
+  .account .account-role {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .login-section.main-column, .register-section.main-column { padding: 1rem; }
+}
+@media (forced-colors: active) {
+  .featured-art img { mask: none !important; }
+}

@@ -5,6 +5,7 @@ import './styles/account-and-support.css'
 import './styles/editorial.css'
 import './styles/refinement.css'
 import './styles/premium.css'
+import './styles/finish.css'
 import {
   type CurrentUser,
 } from './api/auth'

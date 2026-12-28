@@ -1,0 +1,31 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+import { mockApi } from './support/mockApi'
+
+for (const width of [320, 390, 768, 1440, 1920]) {
+  test(`conta e navegação permanecem legíveis em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await mockApi(page, { session: 'BIDDER' })
+    await page.goto('/')
+    const account = page.locator('.account')
+    await expect(account).toBeVisible()
+    await expect(account.getByText('Licitante', { exact: true })).toBeVisible()
+    await expect(account.getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Carteira' })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
+
+for (const path of ['/login', '/register']) {
+  for (const theme of ['light', 'dark']) {
+    test(`autenticação ${path} em ${theme} preserva acessibilidade`, async ({ page }) => {
+      await page.addInitScript(value => localStorage.setItem('atrio-theme', value), theme)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await mockApi(page)
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(results.violations).toEqual([])
+    })
+  }
+}
