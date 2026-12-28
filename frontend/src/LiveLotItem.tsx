@@ -3,7 +3,7 @@ import AppLink from './AppLink'
 import ArtworkImage from './ArtworkImage'
 import LotState from './LotState'
 import { getEndingSoonLabel } from './lotEndingSoon'
-import { lotLinkLabel, lotTitleText } from './lotLabels'
+import { lotTitleText } from './lotLabels'
 import { formatDateTime } from './lotTime'
 import { formatCents } from './money'
 import { routePath } from './route'
@@ -19,7 +19,6 @@ interface LiveLotItemProps {
 function LiveLotItem({ lot, now, onOpen }: LiveLotItemProps) {
   const title = lotTitleText(lot.title)
   const endingSoonLabel = lot.phase === 'live' ? getEndingSoonLabel(lot.ends_at, now) : null
-  const linkLabel = lotLinkLabel(lot)
   return (
     <li className="rail-item rail-item-live">
       <AppLink
@@ -27,7 +26,6 @@ function LiveLotItem({ lot, now, onOpen }: LiveLotItemProps) {
         state={{ fromVitrine: true }}
         beforeNavigate={() => onOpen(lot.id)}
         className="rail-link"
-        aria-label={endingSoonLabel === null ? linkLabel : `${linkLabel} ${endingSoonLabel}.`}
         data-lot-id={lot.id}
       >
         <ArtworkImage key={lot.image_url} src={lot.image_url} alt="" variant="card" />

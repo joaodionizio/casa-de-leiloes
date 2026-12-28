@@ -1,5 +1,8 @@
 # ÁTRIO — Leilões de Arte
 
+A baseline local de qualidade, os procedimentos de validação e os riscos
+residuais estão registrados no [encerramento da Fase 0.5](docs/FECHAMENTO-FASE-0.5.md).
+
 Casa de leilões de obras de arte de domínio público do Art Institute of Chicago,
 com lances em tempo real, carteira simulada, anti-sniping, liquidação, auditoria
 de integridade e comprovante compartilhável. Todos os valores são fictícios.
@@ -138,6 +141,45 @@ As salas WS e o scheduler usam memória local; múltiplos workers exigiriam outr
 coordenação. Descartei microservices nessa escala. Decisões e alternativas em
 [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
+### Organização para manutenção
+
+A [AD-31](docs/ARQUITETURA.md) registra a evolução pós-desafio em pequenas
+refatorações, sempre com integração PostgreSQL e testes de navegador. O objetivo
+é deixar os limites visíveis sem sacrificar as garantias financeiras:
+
+| Responsabilidade | Localização |
+| --- | --- |
+| Regras e escritas dos lotes | `backend/app/lots.py` |
+| Consultas e snapshots dos lotes | `backend/app/lot_queries.py` |
+| Endpoints HTTP dos lotes | `backend/app/lot_routes.py` |
+| Regras e transação de lance | `backend/app/bids.py` |
+| Leituras da sala e participação | `backend/app/bid_reads.py` |
+| Endpoints HTTP dos lances | `backend/app/bid_routes.py` |
+| Controlador da sala (REST, WebSocket, lances e sincronização) | `frontend/src/useLotRoomController.ts` |
+| Apresentação da sala, foco e navegação | `frontend/src/LotPage.tsx` |
+| Estados e ficha da obra | `frontend/src/LotPageFallback.tsx` e `LotArtworkDetails.tsx` |
+| Transporte HTTP same-origin, JSON e clientes tipados | `frontend/src/api/http.ts` e demais arquivos em `frontend/src/api/` |
+| Estilos por área | `frontend/src/App.css` e `frontend/src/styles/` |
+
+Os antigos pontos de importação do backend continuam disponíveis por funções
+compatíveis, para não interromper testes, scripts e integrações durante a
+migração. Os testes de concorrência, liquidação e integridade seguem usando
+PostgreSQL real; a UI é verificada também no Chromium. O histórico de alterações
+está no [Pull Request de qualidade](https://github.com/joaodionizio/casa-de-leiloes/pull/1)
+e no [CI](https://github.com/joaodionizio/casa-de-leiloes/actions/workflows/quality.yml).
+
+**Importante:** o endereço público da Render apresenta o último deploy realizado;
+as alterações desse Pull Request não devem ser consideradas publicadas até o
+merge e o deploy serem executados e testados separadamente.
+
+### Banco publicado e recuperação
+
+A aplicação é hospedada no Render e utiliza PostgreSQL no Neon. O procedimento
+de backup, atualização de schema e recuperação está no
+[roteiro operacional da candidata](docs/atrio-2.0-rc/operacao.md).
+O [registro da antiga infraestrutura Render](docs/PRESERVACAO-BANCO-RENDER.md)
+é histórico. Mantenha dumps e credenciais fora do Git.
+
 ## Instalação e execução local
 
 Pré-requisitos: **Python 3.13+, uv, Node.js 24/npm, Docker e Compose v2**.
@@ -167,10 +209,10 @@ export AUDIT_HMAC_SECRET='<seu-segredo-de-auditoria-aleatorio>'
 export PSEUDONYM_SECRET='<seu-segredo-de-pseudonimos-aleatorio>'
 
 ( cd backend && uv run alembic upgrade head )
-( cd backend && uv run python -m app.seed )
+( cd backend && ENABLE_DEMO_SEED=1 uv run python -m app.seed )
 ```
 
-`APP_ORIGIN` é a origem exata, sem caminho; HTTPS fora do ambiente local. O seed
+`APP_ORIGIN` é a origem exata, sem caminho; HTTPS fora do ambiente local. O seed exige opt-in explícito e aceita apenas os bancos locais de desenvolvimento e teste. O seed
 é idempotente e usa fixture offline: cria contas/carteiras ausentes e demo futuro
 quando necessário, sem zerar saldos, trocar senhas ou apagar histórico.
 O pytest recria o schema de **teste**; nunca use produção nem o banco de dev em
@@ -180,7 +222,7 @@ Em dois terminais, com o ambiente exportado:
 
 ```bash
 # Terminal 1
-( cd backend && uv run uvicorn app.main:app --port 8000 )
+( cd backend && uv run uvicorn app.main:app --port 8000 --no-proxy-headers )
 ```
 
 ```bash
@@ -200,7 +242,7 @@ Pare o backend anterior e sirva o build pelo FastAPI:
 ```bash
 ( cd frontend && npm run build )
 ( cd backend && APP_ORIGIN=http://localhost:8000 SPA_DIST_DIR=../frontend/dist \
-  uv run uvicorn app.main:app --port 8000 )
+  uv run uvicorn app.main:app --port 8000 --no-proxy-headers )
 ```
 
 Abra <http://localhost:8000>. `SPA_DIST_DIR` relativo é resolvido a partir de
@@ -216,7 +258,7 @@ docker run --rm --network casa-de-leiloes_default -p 127.0.0.1:9000:9000 \
 ```
 
 A rede acima pressupõe o nome padrão do projeto Compose. A imagem roda sem root
-e inicia migrations → seed → catch-up → scheduler → tráfego. No Render, um Web
+e inicia migrations → seed opcional → catch-up → scheduler → tráfego. Para a demonstração local, passe `-e ENABLE_DEMO_SEED=1` ao Docker. No Render, um Web
 Service Docker usa `DATABASE_URL` do PostgreSQL, `APP_ORIGIN` HTTPS e os três
 segredos definidos no provedor; `PORT` vem da plataforma e `SPA_DIST_DIR` da
 imagem. Preserve os segredos de integridade: não há rotação suportada.
@@ -236,22 +278,28 @@ O Playwright padrão intercepta a API e usa `vite preview` em 4173: **não subst
 integração com PostgreSQL nem comprova a stack publicada**. Os sete cenários
 real-stack ficam skipped sem `E2E_REAL_BASE_URL`.
 
-Para o opt-in, com PostgreSQL ativo e ambiente local acima, prepare o banco de
-teste e mantenha o servidor em um terminal dedicado:
-
-```bash
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head )
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" uv run python -m app.seed )
-( cd frontend && npm run build )
-( cd backend && DATABASE_URL="$TEST_DATABASE_URL" APP_ORIGIN=http://localhost:8765 \
-  SPA_DIST_DIR=../frontend/dist uv run uvicorn app.main:app --port 8765 )
-```
-
-Em outro terminal:
+Para o opt-in, com PostgreSQL ativo e as duas URLs locais explicitamente
+exportadas conforme acima:
 
 ```bash
 ( cd frontend && E2E_REAL_BASE_URL=http://localhost:8765 npm run test:e2e -- real-stack )
 ```
+
+O Playwright inicia sua própria instância em `127.0.0.1:8765` (não reutiliza
+servidores existentes). O launcher valida as URLs antes de conectar, recria o
+schema do banco de teste, aplica migrations, gera segredos exclusivos da sessão
+e executa o seed. Não aponte o opt-in para outra URL nem execute simultaneamente
+pytest ou outra sessão real-stack no mesmo banco. URLs remotas são recusadas.
+
+**Isolamento dos testes:** pytest exige as duas URLs explicitamente no
+ambiente, sem fallback para `.env`. Somente os nomes `casa_de_leiloes_dev`
+e `casa_de_leiloes_test`, hosts loopback (IPv4/IPv6) ou o endereço privado
+validado do serviço Compose `postgres` dentro de um contêiner, credenciais
+explícitas e URLs PostgreSQL
+sem parâmetros de consulta são aceitos. Remova variáveis libpq `PG*` antes
+de testar. O banco padrão da aplicação durante pytest é redirecionado ao banco
+descartável validado; o gate `verify.sh` fixa as URLs locais do Compose,
+independentemente das URLs exportadas previamente.
 
 **Evidência final registrada:** 2.446 testes backend, 206 Node e 355 Playwright
 aprovados no gate com E2E; sete real-stack aprovados separadamente, sem contá-los
@@ -288,9 +336,10 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 - **Resultado incerto:** timeout após commit não prova falha. Sem
   `Idempotency-Key`, repetir manualmente depósito/criação pode duplicar o efeito;
   confira o estado antes de tentar de novo. Não há reenvio automático de lance.
-- **Autenticação:** logout apaga o cookie, mas não revoga JWT copiado antes de
-  expirar. Sem rate limit, recuperação de senha ou confirmação de e-mail;
-  cadastro público permite os dois papéis e informa duplicidade de e-mail.
+- **Autenticação:** logout revoga a sessão apresentada no PostgreSQL. O cadastro
+  público permite os dois papéis e informa duplicidade de e-mail. Há limites de
+  tentativas e de operações sensíveis. Recuperação de senha e confirmação de
+  e-mail permanecem fora do fluxo atual. Consulte a [política de identidade](docs/SEGURANCA-BLOCO-A.md).
 - **AIC:** busca/criação e bytes das imagens dependem do museu; os dados dos lotes
   existentes permanecem disponíveis. No smoke final, o destino oficial do link
   da coleção apresentou Cloudflare/403: ressalva LOW externa, sem defeito do
@@ -307,3 +356,28 @@ cobre contagem/hash final, não todos os termos do lote ou saldos. Detalhes na
 - [Onde e como usei IA](docs/uso_de_ia.md).
 - [Fechamento e trilha de validação final](docs/FECHAMENTO-EPICO-6.md).
 - [Planejamento, specs, stories e reviews](_bmad-output/).
+
+## Contratos HTTP e tipos TypeScript
+
+Os modelos Pydantic e as rotas FastAPI são a fonte de verdade do OpenAPI HTTP.
+O documento versionado fica em `contracts/openapi.json` e as declarações em
+`frontend/src/generated/openapi.d.ts`. Os clientes continuam usando `apiFetch`
+e validando respostas desconhecidas em runtime. Os tipos gerados não validam JSON.
+
+Na raiz, instale as dependências isoladas com `npm ci --prefix tools/openapi` e
+as do backend com `uv sync --frozen --directory backend`. Gere os arquivos com
+`uv run --directory backend python ../scripts/openapi-contracts.py`. Para
+verificar sem escrever, acrescente `--check`. A verificação de repetibilidade
+e detecção de arquivos desatualizados roda com
+`uv run --directory backend python ../scripts/test-openapi-contracts.py`.
+
+Após alterar uma API, regenere os arquivos, revise o diff e execute o typecheck
+e os testes dos clientes. A CI verifica os dois artefatos e audita a árvore do
+gerador. A geração instancia a aplicação sem iniciar o lifespan ou conectar ao
+PostgreSQL. O gerador openapi-typescript 7.13.0 usa TypeScript 5.9.3 em
+`tools/openapi` por causa do peer declarado. O frontend permanece em
+TypeScript 6. O processo cobre HTTP e não descreve mensagens WebSocket.
+
+## ÁTRIO 2.0: candidata local
+
+O [relatório da Fase 9](docs/atrio-2.0-rc/relatorio.md) reúne os resultados de segurança e validação. O [roteiro operacional](docs/atrio-2.0-rc/operacao.md) descreve instalação, recuperação e critérios de publicação. Os SBOMs e o registro de achados estão na mesma pasta do relatório.

@@ -8,6 +8,9 @@ const API_TARGET = 'http://127.0.0.1:8000'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // O preview é estático. Testes simulados interceptam toda a API e a pilha real
+  // usa o servidor FastAPI em sua própria origem. Não herdar o proxy de dev.
+  preview: { proxy: {} },
   server: {
     // Porta fixa: o backend só aceita escritas da origem APP_ORIGIN (AD-29);
     // se a 5173 estiver ocupada, falha em vez de subir em outra porta.

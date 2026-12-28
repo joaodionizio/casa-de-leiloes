@@ -5,7 +5,7 @@
 
 import type { CancelLotFailure, MyLotResponse } from './api/lots.ts'
 
-export type CancelNoticeKind = 'success' | 'error' | 'uncertain'
+type CancelNoticeKind = 'success' | 'error' | 'uncertain'
 
 export interface CancelNotice {
   kind: CancelNoticeKind

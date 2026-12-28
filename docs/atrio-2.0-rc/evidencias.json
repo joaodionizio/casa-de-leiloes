@@ -1,0 +1,125 @@
+{
+  "scope": "ÁTRIO 2.0 Fase 9, evidências locais linux/arm64 e host macOS",
+  "files": [
+    {
+      "path": ".review/atrio-fase-9/validacao/gate-final.log",
+      "sha256": "35636b83dfa86bc65efad64b8aa1c4e99af20f15313cf97b1663ef5839a46cb1",
+      "bytes": 90852
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/backend-alpine-final.log",
+      "sha256": "57c69ac1fd1b9ba3fe1bdcecc9abe1aa1efd81517e0da0f369ba66fc388d775e",
+      "bytes": 10134
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/playwright-real-stack-definitivo.log",
+      "sha256": "54c369351ff72200ffdbab46ad5e9ec1c89f1b8d3caa56e69db4f6d61047c2b5",
+      "bytes": 40098
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/smoke-definitivo.log",
+      "sha256": "4bee167bdae6c2627ec4bbc57a592a8ca926d968fdae8473a524d9424c009ce5",
+      "bytes": 78
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/recuperacao-definitiva.log",
+      "sha256": "d9ce9ee2ba863bd24dd247eb387a2e4ba94ec563dc1d362ace3b296a49c7cc59",
+      "bytes": 2826
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/comparacao-runtime.json",
+      "sha256": "3992e3450c21ee6c796e9c96c172f064891c167721fbf8969ee846e62423cd50",
+      "bytes": 634
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/auditoria-npm.log",
+      "sha256": "e4506055801b66b59cf69244dc54e1fc23a6fa2970117e342cc22f8c0e889012",
+      "bytes": 72
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/auditoria-python.log",
+      "sha256": "7951c0bf5ebf809aa3e563d9f08830c21e46f20058d46e7a46feb6c433c0c37c",
+      "bytes": 597
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/contratos.log",
+      "sha256": "2a642fac3a989af6b21f41215189ab2f4a1830fe60bc3be2829f4c85db8ff0f0",
+      "bytes": 686
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-db-metadata.json",
+      "sha256": "3a54e25390f75104a30fb5908c0db5a6d373c9f1fd3988fdcb16ea8dd1605a24",
+      "bytes": 153
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-runtime-definitivo.json",
+      "sha256": "a9bb95260d79af28024514ef436fe2044d6e9d22a9f413ed1c2bc0018cabf398",
+      "bytes": 145530
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-build-definitivo.json",
+      "sha256": "d5d9431a51246bcc9e9529e6703b9e67312696de483a038761e5e6afd3391771",
+      "bytes": 334933
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-uv.json",
+      "sha256": "f9eebd71060109a355e897c52d41fe35b3840bc5cd2e7952e40b20b2c6a25a8b",
+      "bytes": 781354
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-definitivo.log",
+      "sha256": "e103a08d9a17ec12c19bf0789b668100402d17208078fbf4d348aed022fcd2bd",
+      "bytes": 1896
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-uv.log",
+      "sha256": "c84d745c0d18c49553cf1fabdcbcd1f8daeb937d50d83720cdf21163379af26a",
+      "bytes": 402
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/docker-build-definitivo.log",
+      "sha256": "447f05351b8b1551b93939c0b860364433f4761fb2249859698240ed92cb5f42",
+      "bytes": 5676
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/mobile-320-conta.png",
+      "sha256": "c03f5000f84e64de22e7761325283abb6a7a9023f77f3b4ec1c5474c84cee98a",
+      "bytes": 51218
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/mobile-320-email.png",
+      "sha256": "6c81d218bf029711c08b6794798d0895f46a0f7cdde0dbfba8ecf9e01d2c184a",
+      "bytes": 52969
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/mobile-390-conta.png",
+      "sha256": "ef86c1e8b2476c2d98a2ee4a412ca0d67e52c5be309ea625ee6833bd067ff03f",
+      "bytes": 57034
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/mobile-390-email.png",
+      "sha256": "272a6d9a7ae00a7d45f38ca896e2b17f5e6581ee37feb3514eb82b61dda5a480",
+      "bytes": 59370
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-runtime.json",
+      "sha256": "07167989213d4df7f9d9130d16ba1861b69da2ff7d3ea352a1ed5b1cfe6f30b4",
+      "bytes": 1656018
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-build.json",
+      "sha256": "58c9e7ff24c7fc2a60b9a18624a8378ed9878a406a653e97916d8427beba4f70",
+      "bytes": 1372133
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-runtime-alpine.json",
+      "sha256": "226c321d46bd45ad4faff8f4f0b5d6be36739e2687bd5e976dcf7b6ec4e4028c",
+      "bytes": 178682
+    },
+    {
+      "path": ".review/atrio-fase-9/validacao/trivy-build-alpine.json",
+      "sha256": "24355f9e00f8c9de8c66b087c2390eaee96132835b7245d6bccda74ae11620b7",
+      "bytes": 362948
+    }
+  ]
+}

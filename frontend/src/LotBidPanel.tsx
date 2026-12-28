@@ -8,6 +8,7 @@ import type { ConnectionState } from './lotRoomSocket'
 import BidForm from './BidForm'
 import type { BidNotice } from './bidFeedback'
 import type { BidPosition } from './bidPosition'
+import BidderSettlementNotice from './BidderSettlementNotice'
 import { formatDateTime, formatClock } from './lotTime'
 import { formatCents } from './money'
 
@@ -38,6 +39,8 @@ interface LotBidPanelProps {
   // Participação ausente ou de outra rodada que a sala exibida: a posição não se calcula.
   participationUnavailable: boolean
   ownAlias: string | null
+  ownBidCount: number | null
+  participationVerified: boolean
   // Último lance próprio, só com o lote encerrado.
   lastOwnBidCents: number | null
   notice: BidNotice | null
@@ -49,6 +52,7 @@ interface LotBidPanelProps {
   inputRef: RefObject<HTMLInputElement | null>
   onAmountChange: (value: string) => void
   onSubmit: () => void
+  unresolvedBid: boolean
   onRefresh: () => void
 }
 
@@ -81,11 +85,52 @@ function LotBidPanel(props: LotBidPanelProps) {
     <section className="bid-panel" aria-labelledby="bid-panel-title">
       <h2 id="bid-panel-title">Sala do lote</h2>
 
+      <div className={`room-refresh room-refresh-${props.connection}`}>
+        {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
+          ? '● Sala conectada — atualizações ao vivo'
+          : props.connection === 'connecting'
+            ? 'Conectando à sala…'
+            : props.connection === 'reconnecting'
+              ? 'Reconectando à sala…'
+              : props.networkOffline
+                ? 'Sem conexão com a rede'
+                : 'Sem atualizações ao vivo. Estado desatualizado; use Atualizar sala.'}</p>}
+        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
+        {props.manualFresh && props.connection !== 'connected' && props.connection !== 'terminal' && (
+          <p className="muted">Dados atualizados por leitura manual; atualizações ao vivo ainda indisponíveis.</p>
+        )}
+        {props.syncFailed && (
+          <p role="alert" className="form-error">
+            Não foi possível atualizar a sala. Os dados abaixo são os últimos recebidos e podem
+            estar desatualizados; tente novamente.
+          </p>
+        )}
+        <button
+          type="button"
+          className="button button-secondary"
+          onClick={props.onRefresh}
+          disabled={props.submitting}
+          aria-busy={props.refreshing}
+        >
+          {props.refreshing ? 'Atualizando…' : 'Atualizar sala'}
+        </button>
+      </div>
+
       {room.phase === 'scheduled' && (
         <p className="room-phase-note">Os lances abrem em {formatDateTime(props.startsAt)}</p>
       )}
       {room.phase === 'ended' && (
         <p className="room-phase-note">{room.settlement_status === 'settled' ? 'Encerrado' : 'Encerrado, apurando resultado'}</p>
+      )}
+      {viewer === 'bidder' && (
+        <BidderSettlementNotice
+          lotId={props.lotId}
+          room={room}
+          ownAlias={props.ownAlias}
+          ownBidCount={props.ownBidCount}
+          participationVerified={props.participationVerified}
+          participationUnavailable={props.participationUnavailable}
+        />
       )}
       {live && props.zeroConfirming && (
         <p role="status" className="muted">
@@ -106,7 +151,12 @@ function LotBidPanel(props: LotBidPanelProps) {
           </dd>
           {room.current_bid_cents === null && <dd className="muted">Sem lances ainda</dd>}
         </div>
-
+        {room.phase !== 'ended' && (
+          <div>
+            <dt>Próximo lance mínimo <ContextHelp label="Próximo lance mínimo" text={HELP.minimum} /></dt>
+            <dd className="bid-minimum">{minimumText}</dd>
+          </div>
+        )}
       </dl>
 
       {viewer === 'bidder' && props.position === 'winning' && (
@@ -116,22 +166,8 @@ function LotBidPanel(props: LotBidPanelProps) {
       {viewer === 'bidder' && props.position === 'outbid'  && (
         <p className="bid-position bid-position-outbid">{POSITION_TEXT.outbid}</p>
       )}
-      <dl className="bid-figures">
-        {room.phase !== 'ended' && (
-          <div>
-            <dt>Próximo lance mínimo <ContextHelp label="Próximo lance mínimo" text={HELP.minimum} /></dt>
-            <dd className="bid-minimum">{minimumText}</dd>
-          </div>
-        )}
-      </dl>
-      {viewer === 'bidder' && props.participationUnavailable && (
+      {viewer === 'bidder' && props.participationUnavailable && room.settlement_status !== 'settled' && (
         <p className="muted">Não foi possível carregar sua participação.</p>
-      )}
-      {viewer === 'bidder' && props.ownAlias !== null && (
-        <p className="muted bid-own-alias">
-          <span>Seu pseudônimo neste lote: <strong>{props.ownAlias}</strong></span>{' '}
-          <ContextHelp label="Pseudônimo" text={HELP.alias} />
-        </p>
       )}
       {viewer === 'bidder' && room.phase === 'ended' && props.lastOwnBidCents !== null && (
         <p className="bid-last-own">
@@ -177,12 +213,19 @@ function LotBidPanel(props: LotBidPanelProps) {
           amountText={props.amountText}
           fieldError={props.fieldError}
           submitting={props.submitting}
+          blocked={props.unresolvedBid}
           minimumCents={overlay ? null : room.minimum_next_bid_cents}
           updating={overlay}
           inputRef={props.inputRef}
           onChange={props.onAmountChange}
           onSubmit={props.onSubmit}
         />
+      )}
+      {viewer === 'bidder' && props.ownAlias !== null && (
+        <p className="muted bid-own-alias">
+          <span>Seu pseudônimo neste lote: <strong>{props.ownAlias}</strong></span>{' '}
+          <ContextHelp label="Pseudônimo" text={HELP.alias} />
+        </p>
       )}
 
       {/* Região sempre montada: o leitor de tela anuncia a mudança de conteúdo. */}
@@ -212,36 +255,7 @@ function LotBidPanel(props: LotBidPanelProps) {
         )}
       </div>
 
-      <div className="room-refresh">
-        <p className="as-of muted">Situação atualizada às {formatClock(room.as_of)}</p>
-        {props.connection !== 'terminal' && <p role="status" className="muted">{props.connection === 'connected'
-          ? '● Sala conectada — atualizações ao vivo'
-          : props.connection === 'connecting'
-            ? 'Conectando à sala…'
-            : props.connection === 'reconnecting'
-              ? 'Reconectando à sala…'
-              : props.networkOffline
-                ? 'Sem conexão com a rede'
-                : 'Sem atualizações ao vivo. Estado desatualizado; use Atualizar sala.'}</p>}
-        {props.manualFresh && props.connection !== 'connected' && props.connection !== 'terminal' && (
-          <p className="muted">Dados atualizados por leitura manual; atualizações ao vivo ainda indisponíveis.</p>
-        )}
-        {props.syncFailed && (
-          <p role="alert" className="form-error">
-            Não foi possível atualizar a sala. Os dados abaixo são os últimos recebidos e podem
-            estar desatualizados; tente novamente.
-          </p>
-        )}
-        <button
-          type="button"
-          className="button button-secondary"
-          onClick={props.onRefresh}
-          disabled={props.submitting}
-          aria-busy={props.refreshing}
-        >
-          {props.refreshing ? 'Atualizando…' : 'Atualizar sala'}
-        </button>
-      </div>
+
     </section>
   )
 }

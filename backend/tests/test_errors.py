@@ -104,6 +104,8 @@ def test_messages_are_the_fixed_portuguese_catalog() -> None:
         "unsupported_media_type": (
             "O corpo da requisição deve ser JSON (Content-Type: application/json)."
         ),
+        "payload_too_large": "O corpo da requisição excede o limite permitido.",
+        "rate_limited": "Muitas tentativas. Tente novamente mais tarde.",
         "validation_error": "Os dados enviados são inválidos.",
         "internal_error": "Erro interno. Tente novamente mais tarde.",
         "csrf_origin_missing": "Não foi possível verificar a origem da requisição.",
@@ -127,6 +129,8 @@ def test_messages_are_the_fixed_portuguese_catalog() -> None:
         "balance_limit_exceeded": (
             "O depósito ultrapassaria o limite de saldo da carteira."
         ),
+        "invalid_idempotency_key": "A chave de idempotência é inválida.",
+        "idempotency_conflict": "Esta chave já foi usada com outro valor.",
         # Story 3.4: recusas de negócio do lance (códigos de `BidRefusal`) e o
         # conflito de integridade, emitidos só pelo `POST /api/lots/{id}/bids`.
         "lot_not_started": "Este lote ainda não começou.",
@@ -242,10 +246,10 @@ def test_unexpected_error_is_a_generic_500(crash_client: TestClient) -> None:
         assert leaked not in response.text
 
 
-def test_unexpected_error_is_reraised_for_the_server_log(client: TestClient) -> None:
-    # O ServerErrorMiddleware envia o 500 e relança: é isso que o uvicorn registra (D5).
-    with pytest.raises(RuntimeError):
-        client.get("/api/test/boom")
+def test_unexpected_error_is_sanitized_before_reaching_the_server(
+    client: TestClient,
+) -> None:
+    assert_contract(client.get("/api/test/boom"), 500, "internal_error")
 
 
 def test_invalid_response_is_a_500_not_a_422(crash_client: TestClient) -> None:

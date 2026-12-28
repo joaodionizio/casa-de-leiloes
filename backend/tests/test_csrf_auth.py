@@ -137,7 +137,8 @@ def test_logout_with_valid_origin_and_json_but_no_body_is_204(
     )
     assert response.status_code == 204
     assert response.content == b""
-    assert recorder.opened == 0
+    # A dependency creates a lazy session, with no database operation without a cookie.
+    assert recorder.opened == 1
 
 
 def test_no_cors_headers_even_on_a_preflight_style_request(

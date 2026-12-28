@@ -9,6 +9,8 @@ from app.access import AccessPolicy, api_route
 from app.artic import ArticClient
 from app.auth import register_auth_routes
 from app.bids import register_bid_routes
+from app.body_limit import ApiBodyLimitMiddleware
+from app.browser_security import BrowserSecurityMiddleware
 from app.catalog import register_catalog_routes
 from app.config import (
     AuthSettings,
@@ -31,6 +33,7 @@ from app.lot_receipt import register_receipt_routes
 from app.lot_room import register_room_routes
 from app.lots import register_lot_routes
 from app.my_wins import register_my_wins_routes
+from app.observability import ObservabilityMiddleware
 from app.settlement_scheduler import SettlementScheduler
 from app.spa import register_spa_routes, validate_spa_dist_dir
 from app.wallet import register_wallet_routes
@@ -108,7 +111,10 @@ def create_app(
     app.state.artic_client = ArticClient()
 
     register_error_handlers(app)
+    app.add_middleware(ApiBodyLimitMiddleware)
     app.add_middleware(ApiWriteGuardMiddleware, allowed_origin=app_origin)
+    app.add_middleware(BrowserSecurityMiddleware, origin=app_origin)
+    app.add_middleware(ObservabilityMiddleware)
 
     @api_route(app, "/health", methods=["GET"], policy=AccessPolicy.PUBLIC)
     def health() -> dict[str, str]:

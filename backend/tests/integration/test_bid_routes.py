@@ -536,14 +536,14 @@ def test_a_failure_after_the_wallet_update_rolls_everything_back(
         monkeypatch, seeded, OTHER_BIDDER_EMAIL, raise_server_exceptions=False
     )
     lot_id, before = leading_lot(alice, seeded)
-    real = bids.generate_bidder_alias
+    real = bids.active_alias
 
-    def fail_after_update(**kwargs: Any) -> str:
+    def fail_after_update(*args: Any, **kwargs: Any) -> str:
         if log.saw("UPDATE wallets"):
             raise RuntimeError(SECRET_IN_ERROR)
-        return real(**kwargs)  # o gate também chama a função, antes de qualquer UPDATE
+        return real(*args, **kwargs)
 
-    monkeypatch.setattr(bids, "generate_bidder_alias", fail_after_update)
+    monkeypatch.setattr(bids, "active_alias", fail_after_update)
     with statement_log(db_engine) as log:
         response = bid(bob, lot_id, 11_000)
 

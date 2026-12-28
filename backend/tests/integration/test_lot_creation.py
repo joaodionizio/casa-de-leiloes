@@ -630,11 +630,10 @@ def test_no_connection_is_idle_in_a_transaction_while_the_aic_is_called(
 
     assert response.status_code == 201
     assert idle_in_transaction == [0]
-    # Antes da AIC: só a leitura da autenticação (um SELECT). Depois: o relógio do
-    # banco e o INSERT; a obra nunca é lida do banco.
+    # Antes da AIC: sessão e usuário. Depois: relógio do banco e INSERT.
     assert timeline[0] == "SELECT"
     position = timeline.index("AIC")
-    assert timeline[:position] == ["SELECT"]
+    assert timeline[:position] == ["SELECT", "SELECT"]
     assert timeline[position + 1 :] == ["SELECT", "INSERT"]
 
 

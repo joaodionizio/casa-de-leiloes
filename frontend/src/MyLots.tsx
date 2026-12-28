@@ -235,9 +235,10 @@ function MyLots({ onSessionExpired, onCreateLot }: MyLotsProps) {
 
   return (
     <section className="my-lots" aria-labelledby="my-lots-title">
-      <h1 id="my-lots-title" ref={headingRef} tabIndex={-1}>
-        Meus lotes
-      </h1>
+      <div className="account-page-heading">
+        <h1 id="my-lots-title" ref={headingRef} tabIndex={-1}>Meus lotes</h1>
+        <button type="button" className="button button-primary" onClick={onCreateLot}>Criar lote</button>
+      </div>
 
       {state.status === 'ready' && (
         <div className="my-lots-summary">
@@ -292,9 +293,6 @@ function MyLots({ onSessionExpired, onCreateLot }: MyLotsProps) {
           <p role="status" className="empty-title">
             Você ainda não criou lotes.
           </p>
-          <button type="button" className="button button-primary" onClick={onCreateLot}>
-            Criar lote
-          </button>
         </div>
       )}
 
@@ -364,7 +362,7 @@ function MyLots({ onSessionExpired, onCreateLot }: MyLotsProps) {
                           <p>{lot.bid_count > 0 ? CANCEL_WITH_BIDS_CONFIRM_TEXT : CANCEL_CONFIRM_TEXT}</p>
                           <button
                             type="button"
-                            className="button button-primary"
+                            className="button button-danger"
                             disabled={submitting}
                             autoFocus
                             onClick={() => void confirmCancellation(lot.id)}
@@ -383,7 +381,7 @@ function MyLots({ onSessionExpired, onCreateLot }: MyLotsProps) {
                       ) : (
                         <button
                           type="button"
-                          className="button button-secondary"
+                          className="button button-danger"
                           disabled={submitting}
                           aria-label={`Cancelar lote: ${title}`}
                           ref={(element) => {

@@ -2,7 +2,7 @@ import type { PublicLotSummary } from './api/publicLots'
 import AppLink from './AppLink'
 import ArtworkImage from './ArtworkImage'
 import LotState from './LotState'
-import { lotLinkLabel, lotTitleText } from './lotLabels'
+import { lotTitleText } from './lotLabels'
 import { formatDateTime } from './lotTime'
 import { formatCents } from './money'
 import { routePath } from './route'
@@ -23,7 +23,6 @@ function UpcomingLotItem({ lot, onOpen }: UpcomingLotItemProps) {
         state={{ fromVitrine: true }}
         beforeNavigate={() => onOpen(lot.id)}
         className="rail-link"
-        aria-label={lotLinkLabel(lot)}
         data-lot-id={lot.id}
       >
         <ArtworkImage key={lot.image_url} src={lot.image_url} alt="" variant="card" />

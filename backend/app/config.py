@@ -1,3 +1,5 @@
+import json
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -162,6 +164,8 @@ class AuditSettings(BaseSettings):
     )
 
     audit_hmac_secret: SecretStr
+    audit_hmac_keys: SecretStr | None = None
+    audit_active_key_id: str = "legacy"
 
     @field_validator("audit_hmac_secret")
     @classmethod
@@ -173,6 +177,10 @@ class IntegritySettings(AuditSettings):
     """Os dois segredos de integridade, validados em `create_app` (Story 3.4, P5)."""
 
     pseudonym_secret: SecretStr
+    # Optional JSON objects map stable key IDs to retained secrets. The original
+    # environment variables always identify the legacy key.
+    pseudonym_keys: SecretStr | None = None
+    pseudonym_active_key_id: str = "legacy"
 
     @field_validator("pseudonym_secret")
     @classmethod
@@ -205,20 +213,124 @@ class IntegrityConfig:
 
     audit_hmac_secret: bytes = field(repr=False)
     pseudonym_secret: bytes = field(repr=False)
+    audit_keys: tuple[tuple[str, bytes], ...] = field(default=(), repr=False)
+    pseudonym_keys: tuple[tuple[str, bytes], ...] = field(default=(), repr=False)
+    audit_active_key_id: str = "legacy"
+    pseudonym_active_key_id: str = "legacy"
+
+    def audit_key(self, key_id: str | None) -> bytes:
+        if key_id in (None, "legacy"):
+            return self.audit_hmac_secret
+        for identifier, key in self.audit_keys:
+            if identifier == key_id:
+                return key
+        raise ValueError("unknown audit key identifier")
+
+    @property
+    def audit_signing_key(self) -> bytes:
+        return self.audit_key(self.audit_active_key_id)
+
+    @property
+    def audit_key_ids(self) -> tuple[str, ...]:
+        return ("legacy", *(identifier for identifier, _ in self.audit_keys))
+
+    @property
+    def pseudonym_key_ids(self) -> tuple[str, ...]:
+        return ("legacy", *(identifier for identifier, _ in self.pseudonym_keys))
+
+    def pseudonym_key(self, key_id: str) -> bytes:
+        if key_id == "legacy":
+            return self.pseudonym_secret
+        for identifier, key in self.pseudonym_keys:
+            if identifier == key_id:
+                return key
+        raise ValueError("unknown pseudonym key identifier")
+
+
+KEY_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+MAX_RETAINED_KEYS = 7
+
+
+def _key_ring(
+    raw: SecretStr | None, active: str, name: str
+) -> tuple[tuple[str, bytes], ...]:
+    # Never include input or parser errors in exceptions.
+    def unique_ids(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError
+        return result
+
+    try:
+        values = (
+            json.loads(raw.get_secret_value(), object_pairs_hook=unique_ids)
+            if raw is not None
+            else {}
+        )
+        if not isinstance(values, dict) or len(values) > MAX_RETAINED_KEYS:
+            raise ValueError
+        keys = []
+        for identifier, value in values.items():
+            if (
+                not isinstance(identifier, str)
+                or not KEY_ID.fullmatch(identifier)
+                or identifier == "legacy"
+                or not isinstance(value, str)
+                or len(value.encode("utf-8")) < MIN_INTEGRITY_SECRET_BYTES
+            ):
+                raise ValueError
+            keys.append((identifier, value.encode("utf-8")))
+        if not KEY_ID.fullmatch(active) or active not in {"legacy", *values}:
+            raise ValueError
+        return tuple(sorted(keys))
+    except (ValueError, TypeError, UnicodeError):
+        raise ValueError(f"invalid {name} key configuration") from None
+
+
+def audit_signing_key(settings: AuditSettings) -> tuple[str, bytes]:
+    """Resolve the seed's signing key without requiring unrelated settings."""
+    legacy = settings.audit_hmac_secret.get_secret_value().encode("utf-8")
+    keys = _key_ring(settings.audit_hmac_keys, settings.audit_active_key_id, "audit")
+    if len({legacy, *(key for _, key in keys)}) != len(keys) + 1:
+        raise ValueError("cryptographic secrets must be distinct")
+    return settings.audit_active_key_id, dict(keys).get(
+        settings.audit_active_key_id, legacy
+    )
 
 
 def integrity_config(
     settings: IntegritySettings, jwt_secret: SecretStr
 ) -> IntegrityConfig:
-    """Os dois segredos precisam diferir do `JWT_SECRET` (P5). Nunca ecoa o valor."""
     audit = settings.audit_hmac_secret.get_secret_value().encode("utf-8")
     pseudonym = settings.pseudonym_secret.get_secret_value().encode("utf-8")
     jwt = jwt_secret.get_secret_value().encode("utf-8")
+    audit_keys = _key_ring(
+        settings.audit_hmac_keys, settings.audit_active_key_id, "audit"
+    )
+    pseudonym_keys = _key_ring(
+        settings.pseudonym_keys, settings.pseudonym_active_key_id, "pseudonym"
+    )
     if jwt in (audit, pseudonym):
         raise ValueError(
             "AUDIT_HMAC_SECRET and PSEUDONYM_SECRET must differ from JWT_SECRET"
         )
-    return IntegrityConfig(audit_hmac_secret=audit, pseudonym_secret=pseudonym)
+    all_keys = [
+        jwt,
+        audit,
+        pseudonym,
+        *(key for _, key in audit_keys),
+        *(key for _, key in pseudonym_keys),
+    ]
+    if len(set(all_keys)) != len(all_keys):
+        raise ValueError("cryptographic secrets must be distinct")
+    return IntegrityConfig(
+        audit,
+        pseudonym,
+        audit_keys,
+        pseudonym_keys,
+        settings.audit_active_key_id,
+        settings.pseudonym_active_key_id,
+    )
 
 
 @dataclass(frozen=True)

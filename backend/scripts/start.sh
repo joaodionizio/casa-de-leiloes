@@ -1,12 +1,9 @@
 #!/bin/sh
-# Inicialização da imagem (D1): migra o banco, semeia as contas de demonstração e
-# só então sobe o servidor. Se o alembic ou o seed falhar, o `set -e` encerra o
-# script e o uvicorn nunca inicia.
+# O seed de demonstração exige opt-in explícito.
 set -eu
-
 cd "$(dirname "$0")/.."
-
-alembic upgrade head
-python -m app.seed
-
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+python -m app.startup migrate
+if [ "${ENABLE_DEMO_SEED:-0}" = "1" ]; then
+  python -m app.startup seed
+fi
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --no-proxy-headers --no-server-header --no-access-log --log-config app/logging.json --ws-max-size 1024 --ws-max-queue 4

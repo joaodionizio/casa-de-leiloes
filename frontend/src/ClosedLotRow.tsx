@@ -2,7 +2,7 @@ import type { PublicLotSummary } from './api/publicLots'
 import AppLink from './AppLink'
 import ArtworkImage from './ArtworkImage'
 import LotState from './LotState'
-import { lotLinkLabel, lotTitleText, publicLotStatusText } from './lotLabels'
+import { lotTitleText, publicLotStatusText } from './lotLabels'
 import { formatDateTime } from './lotTime'
 import { routePath } from './route'
 
@@ -23,7 +23,6 @@ function ClosedLotRow({ lot, onOpen }: ClosedLotRowProps) {
         state={{ fromVitrine: true }}
         beforeNavigate={() => onOpen(lot.id)}
         className="closed-link"
-        aria-label={lotLinkLabel(lot)}
         data-lot-id={lot.id}
       >
         <ArtworkImage key={lot.image_url} src={lot.image_url} alt="" variant="thumb" />

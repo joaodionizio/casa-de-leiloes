@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="x">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".012" stop-color="white" stop-opacity=".38"/>
+      <stop offset=".038" stop-color="white"/>
+      <stop offset=".974" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="y" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".025" stop-color="white"/>
+      <stop offset=".968" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="vertical"><path fill="url(#y)" d="M0 0h1000v700H0z"/></mask>
+    <filter id="edge" x="-2%" y="-3%" width="104%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency=".018 .026" numOctaves="3" seed="8" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#edge)">
+    <path fill="url(#x)" mask="url(#vertical)" d="M0 0h1000v700H0z"/>
+  </g>
+</svg>

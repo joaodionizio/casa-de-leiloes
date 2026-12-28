@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -21,8 +22,8 @@ from app import bids
 from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
-    CanonicalBid,
     VerifiableBid,
+    canonical_from_row,
     generate_bidder_alias,
     verify_anchor_hmac,
     verify_bid_chain,
@@ -176,15 +177,7 @@ def assert_authenticated(factory: sessionmaker[Session], lot_id: uuid.UUID) -> N
     rows = bid_rows(factory, lot_id)
     records = tuple(
         VerifiableBid(
-            bid=CanonicalBid(
-                v=row["canonical_version"],
-                lot_id=row["lot_id"],
-                sequence=row["sequence"],
-                bidder_alias=row["bidder_alias"],
-                amount_cents=row["amount_cents"],
-                timestamp=row["placed_at"],
-                previous_hash=row["previous_hash"],
-            ),
+            bid=canonical_from_row(SimpleNamespace(**row), audit_hmac_secret=audit),
             current_hash=row["current_hash"],
         )
         for row in rows
@@ -347,7 +340,7 @@ def call_log(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         "lock_lot",
         "database_now",
         "verify_bid_chain",
-        "verify_anchor_hmac",
+        "verify_stored_anchor",
         "evaluate_pre_wallet",
         "lock_wallet",
         "evaluate_post_wallet",
@@ -428,7 +421,9 @@ def drop_checks(
             with db_engine.begin() as connection:
                 assert_connection_is_test_database(connection, database)
                 connection.execute(
-                    text("TRUNCATE receipts, lot_settlements, bids, lots")
+                    text(
+                        "TRUNCATE bid_operations, receipts, lot_settlements, bids, lots"
+                    )
                 )
                 present = read_checks(connection, list(captured))
                 for definition in captured.values():
@@ -485,6 +480,8 @@ def statement_log(engine: Engine) -> Iterator[StatementLog]:
 def kind_of(statement: str) -> str | None:
     """Os statements do serviço de lance, por tipo; qualquer outro vira `None`."""
     upper = statement.upper()
+    if "FROM AUTH_SESSIONS" in upper or "REQUEST_LIMITS" in upper:
+        return None
     if upper.startswith("SELECT") and "CLOCK_TIMESTAMP" in upper:
         return "clock"
     if upper.startswith("SELECT") and "FROM LOTS" in upper and "FOR UPDATE" in upper:

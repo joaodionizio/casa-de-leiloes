@@ -29,7 +29,9 @@ def seeded(
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     yield
     command.upgrade(alembic_config(test_database_url), "head")
     db_engine.dispose()
@@ -108,4 +110,7 @@ def test_existing_lots_stay_uncancelled_and_downgrade_removes_only_the_column(
     db_engine.dispose()
 
     assert lot_state(seeded, legacy)["cancelled_at"] is None  # sem backfill
-    assert [c["name"] for c in inspect(db_engine).get_columns("lots")] == LOT_COLUMNS
+    assert [c["name"] for c in inspect(db_engine).get_columns("lots")] == [
+        *LOT_COLUMNS,
+        "anchor_key_id",
+    ]

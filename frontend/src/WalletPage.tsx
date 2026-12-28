@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { fetchWallet } from './api/wallet'
 import type { WalletReadFailure, WalletResponse } from './api/wallet'
 import MoneyField from './MoneyField'
+import { useFinancialJournal } from './useFinancialJournal'
 import { formatCents, moneyErrorMessage, parseReaisToCents } from './money'
-import { pendingDepositOf, startDeposit, type DepositOutcome } from './walletDeposit'
+import { depositStorageBlocked, pendingDepositOf, savedIntentOf, reconcileDeposit, startDeposit, type DepositOutcome } from './walletDeposit'
 import {
   depositFailureNotice,
   depositSuccessText,
   failureBelongsToField,
-  rereadNotice,
   type WalletNotice,
 } from './walletFeedback'
 
@@ -40,6 +40,8 @@ const NOTICE_SYMBOL = { success: '✓ ', error: '✕ ', uncertain: '! ' } as con
 // `walletDeposit.ts`, fora desta página: voltar à carteira durante o envio (outro
 // clique em "Carteira", Back/Forward) mantém o bloqueio e mostra o resultado.
 function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) {
+  useFinancialJournal()
+  const [captured] = useState(() => pendingDepositOf(owner))
   const [read, setRead] = useState<ReadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [amountText, setAmountText] = useState('')
@@ -102,6 +104,14 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
         setNotice({ kind: 'success', text: depositSuccessText(amountCents) })
         return
       }
+      if (outcome.kind === 'blocked') {
+        setNotice({ kind: 'uncertain', text: 'Não foi possível guardar a tentativa com segurança. Verifique o armazenamento do navegador antes de continuar.' })
+        return
+      }
+      if (outcome.kind === 'unresolved') {
+        setNotice({ kind: 'uncertain', text: 'O resultado ainda é desconhecido. Você pode reenviar a mesma operação com segurança.' })
+        return
+      }
       if (outcome.kind === 'uncertain') {
         const { reread } = outcome
         if (reread.ok) {
@@ -111,7 +121,12 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
           expiredRef.current()
           return
         }
-        setNotice(rereadNotice(reread))
+        setNotice({
+          kind: 'uncertain',
+          text: reread.ok
+            ? 'Não foi possível confirmar o depósito. Verifique a operação pela chave antes de continuar.'
+            : 'Não foi possível confirmar se o depósito foi feito. Verifique a operação pela chave antes de continuar.',
+        })
         return
       }
       if (outcome.failure === 'unauthorized') {
@@ -133,7 +148,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
   // envio): `pending` já nasce verdadeiro, e a página espera o mesmo resultado, sem
   // novo `POST`.
   useEffect(() => {
-    const entry = pendingDepositOf(owner)
+    const entry = captured ?? pendingDepositOf(owner)
     if (entry === null) return
     let active = true
     entry.outcome.then((outcome) => {
@@ -142,7 +157,20 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
     return () => {
       active = false
     }
-  }, [owner, showOutcome])
+  }, [captured, owner, showOutcome])
+
+  function reconcile(resend = false) {
+    const entry = reconcileDeposit(owner, resend)
+    if (!entry) return
+    setPending(true)
+    entry.outcome.then(outcome => {
+      if (mountedRef.current) {
+        showOutcome(outcome, entry.amountCents)
+        // A confirmação pode conter o saldo histórico da operação.
+        if (outcome.kind === 'confirmed') setAttempt(count => count + 1)
+      }
+    })
+  }
 
   function retry() {
     setRead({ status: 'loading' })
@@ -159,7 +187,7 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pendingDepositOf(owner) !== null) return
+    if (pendingDepositOf(owner) !== null || savedIntentOf(owner)) return
     const parsed = parseReaisToCents(amountText)
     if (!parsed.ok) {
       setNotice(null)
@@ -227,6 +255,9 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
             </div>
           </dl>
 
+          {depositStorageBlocked(owner) && (
+            <p role="alert" className="form-error">O armazenamento de recuperação está indisponível ou inválido. Não é seguro iniciar um depósito. Verifique o armazenamento do navegador.</p>
+          )}
           <form
             className="wallet-deposit"
             aria-labelledby="wallet-deposit-title"
@@ -236,6 +267,43 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
           >
             <h2 id="wallet-deposit-title">Depósito simulado</h2>
             <p className="muted wallet-deposit-note">Valor fictício, sem dinheiro real.</p>
+            <div className="wallet-feedback">
+              {errorNotice !== null && (
+                <p className="wallet-notice wallet-notice-error" role="alert">
+                  <span aria-hidden="true">{NOTICE_SYMBOL.error}</span>
+                  {errorNotice.text}
+                </p>
+              )}
+              <p
+                className={
+                  statusNotice === null
+                    ? 'wallet-notice'
+                    : `wallet-notice wallet-notice-${statusNotice.kind}`
+                }
+                role="status"
+              >
+                {statusNotice !== null && (
+                  <>
+                    <span aria-hidden="true">{NOTICE_SYMBOL[statusNotice.kind]}</span>
+                    {statusNotice.text}
+                  </>
+                )}
+              </p>
+              {savedIntentOf(owner) && !pending && (
+                <div className="catalog-failure deposit-recovery">
+                  <p><strong>Há um depósito com resultado desconhecido de {formatCents(savedIntentOf(owner)!.amountCents)}.</strong></p>
+                  <div className="recovery-actions">
+                    <button type="button" className="button button-primary" disabled={pending} onClick={() => reconcile()}>
+                      Verificar depósito
+                    </button>
+                    <button type="button" className="button button-secondary" disabled={pending} onClick={() => reconcile(true)}>
+                      Reenviar com a mesma chave
+                    </button>
+                  </div>
+                  <p className="field-hint muted">A verificação consulta a operação. O reenvio usa a chave original.</p>
+                </div>
+              )}
+            </div>
             <MoneyField
               id="deposit-amount"
               label="Valor do depósito"
@@ -245,30 +313,9 @@ function WalletPage({ owner, focusHeading, onSessionExpired }: WalletPageProps) 
               onChange={handleAmountChange}
               readOnly={pending}
             />
-            <button type="submit" className="button button-primary" disabled={pending}>
+            <button type="submit" className="button button-primary" disabled={pending || depositStorageBlocked(owner) || savedIntentOf(owner) !== null}>
               {pending ? 'Depositando…' : 'Depositar'}
             </button>
-            {errorNotice !== null && (
-              <p className="wallet-notice wallet-notice-error" role="alert">
-                <span aria-hidden="true">{NOTICE_SYMBOL.error}</span>
-                {errorNotice.text}
-              </p>
-            )}
-            <p
-              className={
-                statusNotice === null
-                  ? 'wallet-notice'
-                  : `wallet-notice wallet-notice-${statusNotice.kind}`
-              }
-              role="status"
-            >
-              {statusNotice !== null && (
-                <>
-                  <span aria-hidden="true">{NOTICE_SYMBOL[statusNotice.kind]}</span>
-                  {statusNotice.text}
-                </>
-              )}
-            </p>
           </form>
         </>
       )}

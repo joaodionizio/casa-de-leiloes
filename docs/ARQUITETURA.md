@@ -1,5 +1,8 @@
 # Registro de arquitetura: ÁTRIO (nome de trabalho anterior: Casa de Leilões)
 
+> A auditoria de persistência, a idempotência opcional de lances e os limites
+> operacionais estão no [fechamento da Fase 4](FECHAMENTO-FASE-4.md).
+
 > Nome do produto desde 25/10/2026: **ÁTRIO — Leilões de Arte**. Mudança só de
 > interface e documentação; nenhuma AD muda (AD-30 mantém repositório, banco, módulos
 > e `/api/*` como estão). O texto abaixo, escrito antes do rebranding, preserva
@@ -12,7 +15,7 @@ de entrega fica no sprint e o fechamento operacional segue
 `docs/FECHAMENTO-DE-EPICO.md`. Questões restantes são de implementação.
 Esta atualização de cabeçalho (26/10/2026) não declara o Epic 3 encerrado.
 
-Todas as decisões abaixo (AD-1 a AD-30) são **vinculantes**: código que as
+Todas as decisões abaixo (AD-1 a AD-32) são **vinculantes**: código que as
 contraria está errado. Para mudar uma, altero primeiro este documento. Toda
 decisão tem a alternativa descartada; onde eu não registrei uma, está escrito.
 As decisões AD-19 a AD-30 correspondem às antigas perguntas Q1 a Q12 (AD-18 + n).
@@ -31,7 +34,7 @@ As decisões AD-19 a AD-30 correspondem às antigas perguntas Q1 a Q12 (AD-18 + 
 | AD-8 | Travas: lote, depois carteiras em `user_id` crescente | Líder antigo primeiro; novo líder primeiro | Mesma ordem em lance e liquidação |
 | AD-9 | Fechamento e liquidação sob a mesma trava do lote, relendo `ends_at`; idempotente; `UNIQUE(lot_id)` em `receipts` | Decidir o encerramento com estado ou hora lidos antes da trava | Rodar duas vezes não repete débito, crédito, comprovante nem vencedor |
 | AD-10 | **Reaberta.** WebSocket para atualizações da sala; comandos por REST (`POST /api/lots/{lot_id}/bids`); heartbeat do cliente; snapshot completo ao (re)conectar; 1 processo, connection manager em memória | SSE para esta hospedagem específica | Mensagens do cliente contam como tráfego de entrada no Render gratuito; a reconexão passa a ser do cliente |
-| AD-11 | JWT em cookie HttpOnly, mesma origem; Argon2; papéis técnicos `AUCTIONEER` e `BIDDER`; stream da sala público | Token em localStorage; JWT na URL; sessão no banco; nomes técnicos em português | Sem revogação no servidor |
+| AD-11 | JWT em cookie HttpOnly, mesma origem; Argon2; papéis técnicos `AUCTIONEER` e `BIDDER`; stream da sala público | Token em localStorage; JWT na URL; sessão no banco; nomes técnicos em português | Revogação por sessão no servidor (AD-32) |
 | AD-12 | Art Institute of Chicago; snapshot no lote; seed offline com fixtures | Scryfall; Open Library | Dados de negócio leem só o nosso banco |
 | AD-13 | Cadeia SHA-256 + âncora HMAC (`AUDIT_HMAC_SECRET`) | Só SHA-256; só HMAC sem âncora; trigger como mecanismo principal | Auditoria detecta 5 tipos de adulteração |
 | AD-14 | Um Web Service gratuito no Render (FastAPI + API + WebSocket + SPA) e PostgreSQL gratuito; `GET /health`; primeiro deploy no épico 1 | Railway Hobby pago; Render pago; Fly.io; front e back separados | Cold start e limites do banco gratuito aceitos |
@@ -44,13 +47,14 @@ As decisões AD-19 a AD-30 correspondem às antigas perguntas Q1 a Q12 (AD-18 + 
 | AD-21 | Representação canônica v1 do lance e da âncora (JSON canônico, UTC, 6 casas, sufixo Z, genesis de 64 zeros) | Não registrei | Mesmos bytes e mesmo hash para a mesma entrada, com teste |
 | AD-22 | Imagem: não armazenar bytes; guardar `image_id` e referência IIIF; placeholder local se falhar. **Transporte revisado em 24/10/2026:** proxy same-origin controlado (`GET /api/catalog/images/{image_id}`) em vez do hotlink direto do navegador | Baixar e armazenar os bytes; hotlink direto (refutado: 403 do Cloudflare) | Só a imagem depende do museu; o resto não |
 | AD-23 | `is_public_domain=true` é filtro obrigatório; snapshot mínimo definido; smoke test com 6 itens | Domínio público apenas como preferência | Só obras de domínio público viram lote |
-| AD-24 | Seed idempotente no boot, IDs fixos, lotes demo marcados, novo lote demo só se todos estiverem encerrados; fixtures versionadas | Não registrei | Cold start não duplica usuários nem altera lotes usados |
+| AD-24 | Seed idempotente sob opt-in local (AD-32), IDs fixos, lotes demo marcados, novo lote demo só se todos estiverem encerrados; fixtures versionadas | Não registrei | Cold start não duplica usuários nem altera lotes usados |
 | AD-25 | WebSocket assíncrono sobre SQLAlchemy síncrono em threadpool, Session curta; publicar só após o commit; sem outbox agora | Outbox agora | Morte do processo entre commit e publicação é corrigida pelo snapshot ao reconectar |
 | AD-26 | A regra de domínio recebe `now` por parâmetro; a aplicação lê `clock_timestamp()` após a trava | Não registrei | Domínio sem relógio próprio; testes de integração no caminho real |
 | AD-27 | `verify`: pytest, Ruff, `ruff format --check`, integração em PostgreSQL real; ESLint, `tsc --noEmit`, testes existentes e build do Vite no front; PostgreSQL de teste em Docker/Compose | SQLite para comportamento transacional | Docker necessário para testar |
 | AD-28 | Monorepo; `uv`; Dockerfile multi-stage; FastAPI serve a SPA; sem estado no filesystem do contêiner | Não registrei | Um serviço, uma origem |
-| AD-29 | JWT de 8 h; cookie HttpOnly/Secure/SameSite=Lax/Path=/ sem Domain, `__Host-` quando possível; CSRF: GET/HEAD/OPTIONS sem efeito, JSON, validar Origin (Referer se faltar), sem CORS permissivo | Não registrei | Token copiado vale até `exp` |
+| AD-29 | JWT de 8 h; cookie HttpOnly/Secure/SameSite=Lax/Path=/ sem Domain, `__Host-` quando possível; CSRF: GET/HEAD/OPTIONS sem efeito, JSON, validar Origin (Referer se faltar), sem CORS permissivo | Não registrei | Revogação persistida por sessão (AD-32) |
 | AD-30 | Inglês em código, banco e API; interface e mensagens em português; rotas `/api/...` | Misturar português e inglês no domínio técnico | Tabelas `users`, `wallets`, `lots`, `bids`, `receipts` |
+| AD-31 | Refatoração incremental de apresentação, roteamento e domínio em módulos pequenos, sem alterar transações ou contratos externos | Reescrita geral em camadas e manutenção dos arquivos monolíticos | Rotas separadas das regras; verificações de regressão obrigatórias |
 
 ## Decisões
 
@@ -372,6 +376,8 @@ Decidi substituir por geração/token: invalidar autoridade antiga, chamar close
 Decidi deadline de 10 s por send/close backend relevante, sem rede sob trava de lote. **Adiei explicitamente tetos de conexões por lote/global (capacidade não medida) e timeout da publicação pós-commit D-A**: o 201 pode continuar esperando lock/limiter/leitura depois do commit; deadline de transporte não limita SQL. Descartei valores arbitrários para essas duas medidas nesta story. Detalhes, estados e testes: `_bmad-output/specs/spec-story-4-2-heartbeat-e-reconexao-automatica/`. AD-10/25, um processo e ausência de outbox permanecem intactos; scheduler/catch-up seguem 4.4.
 
 ### AD-11. Autenticação: JWT em cookie HttpOnly, mesma origem
+
+A AD-32 revisa a política de revogação descrita no registro histórico abaixo.
 **Decidi** usar JWT em cookie HttpOnly, com aplicação em mesma origem. Em
 produção: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`. O FastAPI serve a API e
 o build do React/Vite, o que coloca front-end e back-end na mesma origem. Os
@@ -750,6 +756,8 @@ imagem IIIF; campos utilizados; comportamento quando a API está indisponível.
 **Descartei:** domínio público apenas como preferência.
 
 ### AD-24. Seed idempotente na inicialização
+
+A AD-32 restringe a execução do seed a opt-in local explícito.
 **Decidi** que o seed é idempotente e pode ser executado na inicialização.
 
 - Usuários semeados têm identificadores fixos e nunca são recriados se já
@@ -839,6 +847,8 @@ comportamento transacional do PostgreSQL.
 **Descartei:** não registrei alternativa para esta decisão.
 
 ### AD-29. JWT, cookie e CSRF
+
+A AD-32 revisa o logout e preserva as proteções de cookie e CSRF.
 **Decidi:**
 - **JWT:** duração de 8 horas.
 - **Cookie em produção:** `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sem
@@ -868,6 +878,38 @@ comportamento transacional do PostgreSQL.
 - Não misturo português e inglês dentro do domínio técnico.
 
 **Descartei:** misturar português e inglês no domínio técnico.
+
+### AD-31. Refatoração de manutenibilidade para portfólio (03/11/2026)
+
+**Decidi:** após receber o feedback técnico do desafio Elite Dev, manter o ÁTRIO como
+portfólio e substituir gradualmente arquivos grandes por módulos coesos. O primeiro
+passo separa os endpoints HTTP dos serviços e consultas de lotes e lances, preservando
+as importações públicas usadas pelo código existente. No frontend, a apresentação
+da Sala reside em `LotPage.tsx` e sua orquestração em `useLotRoomController.ts`;
+componentes estáticos foram extraídos sem reescrever a arbitragem de snapshots,
+o mecanismo de reconexão nem os estados transacionais.
+
+**Motivo:** o projeto funciona e possui testes extensos, mas o acoplamento entre HTTP,
+domínio, persistência e apresentação dificulta compreender e revisar mudanças.
+Quero conseguir explicar essas fronteiras a outro desenvolvedor.
+
+**Limites obrigatórios:** mantenho ordenação das rotas e modelo OpenAPI, bloqueios
+do PostgreSQL, instantes lidos do banco, anti-sniping, HMAC, liquidação
+idempotente, schemas, tipos REST/WS e semântica de erros. As alterações passam
+por revisão do diff e pelos testes de integração PostgreSQL e navegador antes
+de qualquer merge. Não mover modelos ORM às cegas para não alterar a
+descoberta de metadados e migrations.
+
+**Alternativas descartadas:** reescrever tudo em Clean Architecture de uma vez
+(criaria abstrações artificiais e risco transacional), continuar com arquivos
+grandes sem separar responsabilidades (mantém a crítica de manutenção) e
+adotar um novo framework sem necessidade.
+
+**Governança específica:** autorizei excepcionalmente commits automatizados em
+uma branch de portfólio nesta conversa, com revisão humana ao final. Isso não
+autoriza merge automático, mudanças na `main`, alteração do banco de produção
+ou deploy. A preferência geral de Git manual de AD-18 continua vigente fora
+deste escopo.
 
 ## Revisão final: contradições
 
@@ -1083,3 +1125,59 @@ trava do lote); AD-6 com AD-26 (hora do banco entra como parâmetro).
 - Segredos nomeados: `AUDIT_HMAC_SECRET` e `PSEUDONYM_SECRET`.
 - Nomes técnicos em português (`fim_em`, `lote_id`) substituídos por `ends_at`,
   `lot_id`.
+
+
+### AD-32. Sessões persistidas, seed local e limites de abuso
+
+Na entrega 3.2–3.4, cada JWT recebe um identificador aleatório de sessão
+persistido no PostgreSQL. A API consulta a sessão, o usuário e o papel atuais.
+Logout revoga a sessão apresentada. Tokens anteriores sem identificador exigem
+novo login. O seed exige opt-in e destino local autorizado. Limites de requisições
+compartilhados usam janelas fixas no PostgreSQL, com identidade de origem obtida
+do peer ASGI. O servidor inicia com confiança em cabeçalhos de proxy desabilitada.
+A [política operacional](SEGURANCA-BLOCO-A.md) registra limites e rollback.
+
+### AD-33. Idempotência de depósitos e integridade v2
+
+A operação de depósito usa uma chave UUID v4 por intenção, vinculada ao usuário
+no PostgreSQL. A chave e a alteração financeira confirmam juntas. Clientes
+legados sem chave mantêm a semântica anterior. Novos lances usam canônico v2
+com compromisso HMAC de identidade por lote e sequência. O histórico v1 e a
+âncora existente permanecem verificáveis dentro de suas garantias originais.
+A política de retenção, transição e rollback está em
+[Segurança do Bloco B](SEGURANCA-BLOCO-B.md).
+
+### AD-34. Admissão e limites da sala pública
+
+O processo ASGI limita conexões, origens, salas, admissões por minuto e comandos
+por socket. O peer ASGI é a origem de quota. As filas e leituras continuam
+limitadas. A publicação local ocorre após commit. Os limites não são
+compartilhados entre réplicas. Os valores e códigos de fechamento constam na
+[política do Bloco B](SEGURANCA-BLOCO-B.md).
+
+### AD-35. Política do navegador e diagnóstico operacional
+
+O middleware HTTP deriva a origem de conexão WebSocket de `APP_ORIGIN` e
+aplica CSP restrita, headers de isolamento do navegador e cache privado
+controlado. A documentação Swagger tem política própria. HSTS depende da
+origem HTTPS configurada. O servidor ignora cabeçalhos de proxy e omite
+parâmetros de URLs e detalhes de exceções nos logs operacionais. A
+[política do Bloco C](SEGURANCA-BLOCO-C.md) registra limites e requisitos de proxy.
+
+### AD-36. Identificação e retenção de chaves
+
+Novas âncoras e lances registram o ID da chave de auditoria. Registros sem ID
+usam a chave histórica `legacy`. A configuração mantém chaves anteriores para
+verificar compromissos e preserva aliases existentes durante a rotação de
+pseudônimos. A migration 0010 é aditiva e protege o downgrade quando há IDs
+não legados. Esta decisão substitui a limitação de rotação descrita na AD-33.
+
+### Registro da Fase 5 — arquitetura frontend
+
+Mantive React, TypeScript, Vite e a organização por responsabilidade existente.
+Extraí o ciclo de sessão do shell e adotei um registro local de tentativas financeiras
+com reserva entre abas e recuperação explícita. Preservei apiFetch, validadores,
+contratos e a arbitragem de sala. A auditoria, inventário de rotas e estilos,
+limitações de persistência e pontos de extensão estão em
+[Arquitetura frontend](ARQUITETURA-FRONTEND.md). A Fase 5 não altera a identidade
+visual nem as regras de negócio.

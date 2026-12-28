@@ -25,6 +25,7 @@ from tests.auth_support import (
     cookie_name_of,
     json_headers,
     login,
+    replace_test_cookie,
     seeded_id,
 )
 from tests.bid_support import bid_rows, db_snapshot, live_lot, lot_state, run_bid
@@ -106,7 +107,7 @@ def test_public_real_snapshot_is_one_pure_query_and_closes_session(
     )
     install(client.app, failing)
     if email == "invalid-cookie":
-        client.cookies.set(cookie_name_of(client), "invalid")
+        replace_test_cookie(client, cookie_name_of(client), "invalid")
     elif email:
         assert login(client, HTTPS_ORIGIN, email).status_code == 200
     before = db_snapshot(factory)
@@ -300,7 +301,7 @@ def test_failure_or_rollback_never_signals(setup, monkeypatch, failure):
         raise RuntimeError("injected")
 
     if failure == "wallet_flush":
-        monkeypatch.setattr(bids, "generate_bidder_alias", fail)
+        monkeypatch.setattr(bids, "active_alias", fail)
     if failure == "after_insert":
         original = bids.place_bid
 
@@ -315,17 +316,22 @@ def test_failure_or_rollback_never_signals(setup, monkeypatch, failure):
             "commit",
             lambda session: (_ for _ in ()).throw(RuntimeError("injected")),
         )
-    try:
-        response = post(
-            client,
-            UNKNOWN_LOT if failure == "missing" else identifier,
-            1 if failure == "refusal" else 10000,
-        )
-        assert response.status_code == (
-            404 if failure == "missing" else 409 if failure == "integrity" else 422
-        )
-    except RuntimeError:
-        assert failure in ("wallet_flush", "after_insert", "commit")
+    response = post(
+        client,
+        UNKNOWN_LOT if failure == "missing" else identifier,
+        1 if failure == "refusal" else 10000,
+    )
+    assert (
+        response.status_code
+        == {
+            "missing": 404,
+            "integrity": 409,
+            "refusal": 422,
+            "wallet_flush": 500,
+            "after_insert": 500,
+            "commit": 500,
+        }[failure]
+    )
     assert signals == []
     assert db_snapshot(factory) == before
 
@@ -532,8 +538,7 @@ def test_cancellation_commit_barrier_or_rollback_never_publishes_early(
             finally:
                 release.set()
             if rollback:
-                with pytest.raises(RuntimeError):
-                    future.result(5)
+                assert future.result(5).status_code == 500
                 assert signals == []
                 assert wallet_row(factory, seeded_id(BIDDER_EMAIL)) == before_wallet
                 assert lot_state(factory, identifier)["cancelled_at"] is None
@@ -877,3 +882,46 @@ def test_abandon_during_real_sql_releases_session_and_registration(
     finally:
         release.set()
         event.remove(db_engine, "before_cursor_execute", block)
+
+
+@pytest.mark.parametrize(
+    "message, code",
+    [
+        ("x" * (lot_room.MAX_MESSAGE_BYTES + 1), 1009),
+        (b"binary", 1003),
+        ('{"type":"ping","id":true}', 1008),
+    ],
+)
+def test_invalid_messages_close_and_release_admission(setup, message, code):
+    client, factory = setup
+    identifier = live_lot(factory)
+    manager = client.app.state.room_manager
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        ws.receive_json()
+        if isinstance(message, bytes):
+            ws.send_bytes(message)
+        else:
+            ws.send_text(message)
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == code
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        assert ws.receive_json()["type"] == "room_snapshot"
+    assert client.portal.call(lambda: manager.admitted) == 0
+
+
+def test_message_rate_closes_only_abusive_socket(setup, monkeypatch):
+    client, factory = setup
+    identifier = live_lot(factory)
+    monkeypatch.setattr(lot_room, "MAX_MESSAGES_PER_WINDOW", 2)
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        ws.receive_json()
+        for number in (1, 2):
+            ws.send_json({"type": "ping", "id": number})
+            assert ws.receive_json()["id"] == number
+        ws.send_json({"type": "ping", "id": 3})
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+        assert closed.value.code == 1008
+    with client.websocket_connect(f"/ws/lots/{identifier}") as ws:
+        assert ws.receive_json()["type"] == "room_snapshot"

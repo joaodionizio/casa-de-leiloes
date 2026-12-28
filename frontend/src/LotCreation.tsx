@@ -18,6 +18,8 @@ interface LotCreationProps {
   onShowMyLots: () => void
 }
 
+const STEPS = ['Escolher obra', 'Dados do lote', 'Revisão', 'Confirmação']
+
 // Buscar → detalhe → formulário → revisão → confirmação (EXPERIENCE §6). A busca
 // fica montada e oculta nas outras etapas, para não perder termo nem resultados. O
 // rascunho sobrevive a formulário ↔ revisão e a qualquer erro do POST.
@@ -38,6 +40,20 @@ function LotCreation({ onSessionExpired, onShowMyLots }: LotCreationProps) {
 
   return (
     <>
+      <nav className="lot-progress" aria-label="Etapas de criação do lote">
+        <ol>
+          {STEPS.map((label, index) => {
+            const current = ['catalog', 'form', 'review', 'created'].indexOf(stage.kind)
+            return (
+              <li key={label} aria-current={index === current ? 'step' : undefined}
+                className={index < current ? 'step-complete' : undefined}>
+                <span className="step-number" aria-hidden="true">{index < current ? '✓' : index + 1}</span>
+                <span>{label}</span>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
       <div hidden={stage.kind !== 'catalog'}>
         <CatalogSearch
           onSessionExpired={onSessionExpired}

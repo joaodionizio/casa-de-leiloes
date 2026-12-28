@@ -29,14 +29,14 @@ function WinItem({ item }: { item: MyWin }) {
     <div className="my-win-details">
       <h2>{item.title ?? 'Obra sem título'}</h2>
       <p className="muted">{item.artist_display ?? 'Artista não informado'}</p>
-      <p>{stateText(item)}{item.result === 'won' ? ' · Você arrematou' : item.result === 'not_won' ? ' · Não arrematado' : ''}</p>
+      <p className="win-state"><strong>{stateText(item)}{item.result === 'won' ? ' · Você arrematou' : item.result === 'not_won' ? ' · Não arrematado' : ''}</strong></p>
       <p className="muted">{item.bid_count} {item.bid_count === 1 ? 'lance' : 'lances'}</p>
-      {item.result === 'won' && <p>{formatCents(item.final_amount_cents!)} · {formatDateTime(item.settled_at!)} · {item.winner_alias}</p>}
+      {item.result === 'won' && <p className="win-result">{formatCents(item.final_amount_cents!)} · {formatDateTime(item.settled_at!)} · {item.winner_alias}</p>}
       <div className="my-win-actions">
-        <AppLink to={`/lots/${item.lot_id}`}>Abrir sala</AppLink>
+        <AppLink className={item.result === 'won' ? 'button button-secondary' : 'button button-primary'} to={`/lots/${item.lot_id}`}>Abrir sala</AppLink>
         <AppLink to={`/lots/${item.lot_id}/audit`}>Auditoria</AppLink>
         {item.result === 'won' && <>
-          <AppLink to={receiptPath}>Comprovante</AppLink>
+          <AppLink className="button button-primary" to={receiptPath}>Comprovante</AppLink>
           <button type="button" className="button button-secondary" onClick={copy}>Copiar link</button>
         </>}
       </div>

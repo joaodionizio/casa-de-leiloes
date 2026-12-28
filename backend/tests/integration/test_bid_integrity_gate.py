@@ -289,7 +289,7 @@ def g17_version(c: Case) -> None:
     c.drop("ck_bids_canonical_version")
     tamper(
         c.factory,
-        "UPDATE bids SET canonical_version = 2 WHERE lot_id = :id AND sequence = 2",
+        "UPDATE bids SET canonical_version = 3 WHERE lot_id = :id AND sequence = 2",
         id=c.lot_id,
     )
 
@@ -364,16 +364,16 @@ CASES = [
     pytest.param(g9_filled, F.MISSING_ANCHOR, id="G9-null-anchor-with-bids"),
     pytest.param(g10, F.OPERATIONAL_MISMATCH, id="G10-leader-swapped"),
     pytest.param(g11, F.OPERATIONAL_MISMATCH, id="G11-current-bid-swapped"),
-    pytest.param(g12, F.OPERATIONAL_MISMATCH, id="G12-leader-and-bidder-id-swapped"),
+    pytest.param(g12, F.CHAIN_MISMATCH, id="G12-leader-and-bidder-id-swapped"),
     pytest.param(g13, F.SUMMARY_MISMATCH, id="G13-extra-valid-bid-at-the-end"),
     pytest.param(g14, F.MALFORMED_STATE, id="G14-anchor-format-check-removed"),
     pytest.param(g16, F.OPERATIONAL_MISMATCH, id="G16-count-without-current-bid"),
-    pytest.param(g17_version, F.MALFORMED_STATE, id="G17-canonical-version-2"),
+    pytest.param(g17_version, F.MALFORMED_STATE, id="G17-canonical-version-3"),
     pytest.param(g17_alias, F.MALFORMED_STATE, id="G17-malformed-alias"),
     pytest.param(g19, F.ANCHOR_MISMATCH, id="G19-insertion-in-the-middle"),
     pytest.param(g20, F.CHAIN_MISMATCH, id="G20-middle-removed-no-renumbering"),
     pytest.param(g21, F.ANCHOR_MISMATCH, id="G21-middle-removed-renumbered"),
-    pytest.param(g22, F.OPERATIONAL_MISMATCH, id="G22-only-last-bidder-id"),
+    pytest.param(g22, F.CHAIN_MISMATCH, id="G22-only-last-bidder-id"),
     pytest.param(g23, F.ANCHOR_MISMATCH, id="G23-anchor-with-another-audit-secret"),
 ]
 

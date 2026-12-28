@@ -22,6 +22,7 @@ from app.bid_integrity import (
     canonical_bid_bytes,
     compute_bid_hash,
     generate_bidder_alias,
+    identity_commitment,
 )
 from app.bid_rules import BidRefusal
 from app.bids import IntegrityConflict, PlacedBid
@@ -426,6 +427,12 @@ def test_the_canonical_bytes_of_the_stored_row_reproduce_the_stored_hash(
     (row,) = bid_rows(seeded, lot_id)
 
     canonical = CanonicalBid(
+        identity_commitment=identity_commitment(
+            lot_id=row["lot_id"],
+            sequence=row["sequence"],
+            user_id=row["bidder_id"],
+            audit_hmac_secret=integrity_secrets()[0],
+        ),
         v=row["canonical_version"],
         lot_id=row["lot_id"],
         sequence=row["sequence"],
@@ -591,7 +598,7 @@ def test_an_accepted_bid_calls_each_primitive_in_the_contract_order(
         "lock_lot",
         "database_now",
         "verify_bid_chain",
-        "verify_anchor_hmac",
+        "verify_stored_anchor",
         "evaluate_pre_wallet",
         "lock_wallet",
         "lock_wallet",

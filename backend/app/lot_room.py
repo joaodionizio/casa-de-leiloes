@@ -9,6 +9,7 @@ import json
 import logging
 import time
 import uuid
+from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -31,6 +32,15 @@ QUEUE_CAPACITY = 8
 SILENCE_TIMEOUT = 60
 TRANSPORT_TIMEOUT = 10
 MAX_SAFE_INTEGER = 2**53 - 1
+MAX_MESSAGE_BYTES = 1024
+MAX_CONNECTIONS = 256
+MAX_ORIGIN_CONNECTIONS = 32
+MAX_ROOM_CONNECTIONS = 128
+MAX_HANDSHAKES_PER_MINUTE = 600
+MAX_ORIGIN_HANDSHAKES_PER_MINUTE = 60
+MAX_TRACKED_ORIGINS = 2048
+MAX_MESSAGES_PER_WINDOW = 5
+MESSAGE_WINDOW_SECONDS = 10
 
 
 class RoomEvent(BaseModel):
@@ -92,6 +102,7 @@ class Subscriber:
     stopped: asyncio.Event = field(default_factory=asyncio.Event)
     last_activity: float = field(default_factory=time.monotonic)
     activity: asyncio.Event = field(default_factory=asyncio.Event)
+    message_times: deque[float] = field(default_factory=deque)
 
 
 @dataclass
@@ -112,6 +123,52 @@ class RoomManager:
         self.connections: set[asyncio.Task] = set()
         self.operations: set[asyncio.Task] = set()
         self.stopping = False
+        self.admitted = 0
+        self.origin_connections: dict[str, int] = {}
+        self.room_connections: dict[uuid.UUID, int] = {}
+        self.handshakes: deque[tuple[float, str]] = deque()
+        self.origin_handshakes: dict[str, deque[float]] = {}
+
+    def admit(self, origin: str, lot_id: uuid.UUID) -> bool:
+        """Loop-owned, synchronous admission including pending subscriptions."""
+        now = time.monotonic()
+        cutoff = now - 60
+        # Expire in admission order so rejected handshakes do constant work.
+        while self.handshakes and self.handshakes[0][0] <= cutoff:
+            _, expired_origin = self.handshakes.popleft()
+            times = self.origin_handshakes[expired_origin]
+            times.popleft()
+            if not times:
+                del self.origin_handshakes[expired_origin]
+        times = self.origin_handshakes.get(origin)
+        if (
+            self.stopping
+            or self.admitted >= MAX_CONNECTIONS
+            or self.origin_connections.get(origin, 0) >= MAX_ORIGIN_CONNECTIONS
+            or self.room_connections.get(lot_id, 0) >= MAX_ROOM_CONNECTIONS
+            or len(self.handshakes) >= MAX_HANDSHAKES_PER_MINUTE
+            or (times is not None and len(times) >= MAX_ORIGIN_HANDSHAKES_PER_MINUTE)
+            or (times is None and len(self.origin_handshakes) >= MAX_TRACKED_ORIGINS)
+        ):
+            return False
+        if times is None:
+            times = self.origin_handshakes[origin] = deque()
+        times.append(now)
+        self.handshakes.append((now, origin))
+        self.admitted += 1
+        self.origin_connections[origin] = self.origin_connections.get(origin, 0) + 1
+        self.room_connections[lot_id] = self.room_connections.get(lot_id, 0) + 1
+        return True
+
+    def release(self, origin: str, lot_id: uuid.UUID) -> None:
+        self.admitted -= 1
+        for counts, key in (
+            (self.origin_connections, origin),
+            (self.room_connections, lot_id),
+        ):
+            counts[key] -= 1
+            if not counts[key]:
+                del counts[key]
 
     def begin_shutdown(self) -> None:
         self.stopping = True
@@ -318,8 +375,20 @@ async def receive_commands(websocket: WebSocket, subscriber: Subscriber) -> int 
             return None
         if message.get("bytes") is not None:
             return 1003
+        text = message.get("text", "")
+        if not isinstance(text, str) or len(text.encode("utf-8")) > MAX_MESSAGE_BYTES:
+            return 1009
+        now = time.monotonic()
+        while (
+            subscriber.message_times
+            and subscriber.message_times[0] <= now - MESSAGE_WINDOW_SECONDS
+        ):
+            subscriber.message_times.popleft()
+        if len(subscriber.message_times) >= MAX_MESSAGES_PER_WINDOW:
+            return 1008
+        subscriber.message_times.append(now)
         try:
-            payload = json.loads(message.get("text", ""))
+            payload = json.loads(text)
         except (ValueError, TypeError):
             return 1008
         if (
@@ -378,6 +447,10 @@ def register_room_routes(app: FastAPI, app_origin: str) -> None:
             identifier = uuid.UUID(lot_id)
         except ValueError:
             await close_transport(websocket, 1008)
+            return
+        origin = websocket.client.host if websocket.client else "unknown"
+        if not manager.admit(origin, identifier):
+            await close_transport(websocket, 1013)
             return
         subscriber = None
         subscribing = None
@@ -442,8 +515,11 @@ def register_room_routes(app: FastAPI, app_origin: str) -> None:
                             subscriber = subscribing.result()
                         except Exception:
                             pass
-                if subscriber is not None:
-                    await manager.remove(identifier, subscriber)
-                if close_code is not None:
-                    await close_transport(websocket, close_code)
-                manager.connections.discard(handler)
+                try:
+                    if subscriber is not None:
+                        await manager.remove(identifier, subscriber)
+                    if close_code is not None:
+                        await close_transport(websocket, close_code)
+                finally:
+                    manager.connections.discard(handler)
+                    manager.release(origin, identifier)

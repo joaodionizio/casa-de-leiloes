@@ -10,10 +10,11 @@ import unicodedata
 import uuid
 from typing import Literal
 
+import jwt
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,8 @@ from app.errors import (
     error_response,
     error_responses,
 )
+from app.rate_limit import auth_limits
+from app.sessions import AuthSession, prune_sessions, revoke_session
 from app.users import User, UserRole
 from app.wallet import create_wallet
 
@@ -117,8 +120,10 @@ def register_auth_routes(app: FastAPI) -> None:
     )
     def register(
         payload: RegisterRequest,
+        request: Request,
         session: Session = Depends(get_session),
     ) -> Response:
+        auth_limits(request, session, payload.email, register=True)
         password_hash = security.hash_password(payload.password)
         user = User(
             id=uuid.uuid4(),
@@ -161,6 +166,7 @@ def register_auth_routes(app: FastAPI) -> None:
         request: Request,
         session: Session = Depends(get_session),
     ) -> Response:
+        auth_limits(request, session, payload.email, register=False)
         config: SessionConfig = request.app.state.session_config
         user = session.scalar(select(User).where(User.email == payload.email))
         if user is None:
@@ -169,8 +175,20 @@ def register_auth_routes(app: FastAPI) -> None:
         if not security.verify_password(user.password_hash, payload.password):
             return invalid_credentials()
 
+        now = session.scalar(select(func.clock_timestamp()))
+        assert now is not None
+        session_id = uuid.uuid4()
+        prune_sessions(session)
+        session.add(
+            AuthSession(
+                id=session_id,
+                user_id=user.id,
+                expires_at=now + security.SESSION_LIFETIME,
+            )
+        )
+        session.commit()
         token = security.issue_token(
-            user.id, user.role, config.jwt_secret.get_secret_value()
+            user.id, user.role, config.jwt_secret.get_secret_value(), session_id, now
         )
         response = JSONResponse(
             CurrentUser(email=user.email, role=UserRole(user.role)).model_dump(
@@ -199,10 +217,28 @@ def register_auth_routes(app: FastAPI) -> None:
         response_class=Response,
         response_model=None,
     )
-    def logout(request: Request) -> Response:
-        """Idempotente: apaga o cookie com ou sem sessão válida. O token copiado
-        antes continua válido até o `exp` (AD-29)."""
+    def logout(request: Request, session: Session = Depends(get_session)) -> Response:
+        """Revoga apenas a sessão apresentada. Cookies inválidos são descartados."""
         config: SessionConfig = request.app.state.session_config
+        token = request.cookies.get(config.cookie_name)
+        if token:
+            try:
+                claims = security.decode_token(
+                    token, config.jwt_secret.get_secret_value()
+                )
+                session_id = uuid.UUID(claims["jti"])
+                user_id = uuid.UUID(claims["sub"])
+            except (
+                jwt.InvalidTokenError,
+                ValueError,
+                TypeError,
+                KeyError,
+                AttributeError,
+            ):
+                pass
+            else:
+                revoke_session(session, session_id, user_id)
+                session.commit()
         response = Response(status_code=204, headers=NO_STORE)
         response.delete_cookie(
             config.cookie_name,

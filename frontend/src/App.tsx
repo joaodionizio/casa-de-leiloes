@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import './styles/auction-experience.css'
+import './styles/account-and-support.css'
+import './styles/editorial.css'
+import './styles/refinement.css'
+import './styles/premium.css'
+import './styles/finish.css'
 import {
-  failureMessage,
-  fetchCurrentUser,
-  logout,
   type CurrentUser,
 } from './api/auth'
 import { fetchHealth } from './api/health'
@@ -29,16 +32,12 @@ import {
   safeReturnPath,
 } from './route'
 import SiteHeader from './SiteHeader'
+import { useSessionController } from './useSessionController'
 import SiteFooter from './SiteFooter'
 import VitrinePage from './VitrinePage'
 import WalletPage from './WalletPage'
 
 type HealthState = 'loading' | 'available' | 'unavailable'
-
-type SessionState =
-  | { status: 'checking' }
-  | { status: 'anonymous' }
-  | { status: 'authenticated'; user: CurrentUser }
 
 // Onde estamos, lido de `window.location` e `history.state`. `navigated` fica falso no
 // primeiro carregamento e vira verdadeiro com qualquer navegação interna ou Back/
@@ -130,10 +129,8 @@ function BidderOnly({ focusHeading }: BidderOnlyProps) {
 function App() {
   const [where, setWhere] = useState<Where>(() => readWhere(null))
   const [health, setHealth] = useState<HealthState>('loading')
-  const [session, setSession] = useState<SessionState>({ status: 'checking' })
-  const [sessionNotice, setSessionNotice] = useState<string | null>(null)
-  const [loggingOut, setLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState<string | null>(null)
+  const { session, sessionNotice, loggingOut, logoutError, acceptUser, expire, signOut, clearNotice } =
+    useSessionController()
 
   const route = useMemo(() => parseRoute(where.pathname), [where.pathname])
   const navState = useMemo(() => readNavState(where.state), [where.state])
@@ -160,22 +157,6 @@ function App() {
       .catch(() => {
         if (!cancelled) setHealth('unavailable')
       })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    fetchCurrentUser().then((result) => {
-      if (cancelled) return
-      if (result.ok) {
-        setSession({ status: 'authenticated', user: result.user })
-        return
-      }
-      setSession({ status: 'anonymous' })
-      if (result.failure === 'server') setSessionNotice(failureMessage('server'))
-    })
     return () => {
       cancelled = true
     }
@@ -209,34 +190,25 @@ function App() {
   }, [navigated, isAuctioneer, route.kind])
 
   function handleLoggedIn(user: CurrentUser) {
-    setSessionNotice(null)
-    setSession({ status: 'authenticated', user })
+    acceptUser(user)
     replaceRoute(safeReturnPath(navState.returnTo, user.role))
   }
 
-  // 401 numa rota restrita ou na sala de um lote: a sessão acabou (o cookie venceu).
-  // Volta ao login com o aviso e, depois de entrar, à mesma área ou ao mesmo lote.
   function handleSessionExpired() {
-    setSession({ status: 'anonymous' })
-    setSessionNotice(null)
+    expire()
     const returnTo =
       isRestrictedRoute(route) || route.kind === 'lot' ? routePath(route) : '/'
     replaceRoute('/login', { returnTo, notice: 'expired' })
   }
 
   async function handleLogout() {
-    setLoggingOut(true)
-    setLogoutError(null)
-    const result = await logout()
-    setLoggingOut(false)
-    if (result.ok) {
-      setSession({ status: 'anonymous' })
-      if (window.location.pathname === '/') replaceRoute('/')
-      else navigate('/')
-      return
-    }
-    setLogoutError(failureMessage(result.failure))
+    if (!await signOut()) return
+    if (window.location.pathname === '/') replaceRoute('/')
+    else navigate('/')
   }
+
+  const sessionIdentity = session.status === 'authenticated'
+    ? `${session.user.role}:${session.user.email}` : session.status
 
   const lotViewer: Viewer =
     session.status === 'checking'
@@ -252,9 +224,12 @@ function App() {
       return <VitrinePage key={where.id} navState={navState} navigated={navigated} />
     }
     if (route.kind === 'lot') {
+      if (session.status === 'checking') {
+        return <p className="muted main-column" role="status">Verificando sua sessão…</p>
+      }
       return (
         <LotPage
-          key={route.lotId}
+          key={`${route.lotId}:${sessionIdentity}`}
           lotId={route.lotId}
           navState={navState}
           navigated={navigated}
@@ -293,7 +268,7 @@ function App() {
     if (route.kind === 'register') {
       if (session.status === 'authenticated') return null
       return <RegisterPage focusHeading={navigated} authState={authReturnState(navState.returnTo)} onRegistered={() => {
-        setSessionNotice(null)
+        clearNotice()
         replaceRoute('/login', { ...authReturnState(navState.returnTo), notice: 'registered' })
       }} />
     }
@@ -302,14 +277,14 @@ function App() {
     if (route.kind === 'my-wins') {
       if (session.status === 'anonymous') return null
       if (session.user.role !== 'BIDDER') return <BidderOnly focusHeading={navigated} />
-      return <MyWinsPage key={where.id} focusHeading={navigated} onSessionExpired={handleSessionExpired} />
+      return <MyWinsPage key={`${where.id}:${sessionIdentity}`} focusHeading={navigated} onSessionExpired={handleSessionExpired} />
     }
     if (route.kind === 'wallet') {
       if (session.status === 'anonymous') return null // redirecionando para /login
       if (session.user.role !== 'BIDDER') return <BidderOnly focusHeading={navigated} />
       return (
         <WalletPage
-          key={where.id}
+          key={`${where.id}:${sessionIdentity}`}
           owner={session.user.email}
           focusHeading={navigated}
           onSessionExpired={handleSessionExpired}
@@ -324,6 +299,7 @@ function App() {
     if (route.kind === 'my-lots') {
       return (
         <MyLots
+          key={`my-lots:${sessionIdentity}`}
           onSessionExpired={handleSessionExpired}
           onCreateLot={() => navigate(routePath({ kind: 'create-lot' }))}
         />
@@ -334,6 +310,7 @@ function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <SiteHeader
         user={session.status === 'authenticated' ? session.user : null}
         checking={session.status === 'checking'}
@@ -342,12 +319,12 @@ function App() {
         logoutError={logoutError}
         onLogout={handleLogout}
       />
-      <main className="app-main page-container">
+      <main id="main-content" tabIndex={-1} className="app-main page-container">
         {renderView()}
         {/* "Criar lote" fica montado e oculto fora da sua rota, para não perder a
             busca nem o rascunho (2.4, D10); "Meus lotes" monta a cada abertura. */}
         {isAuctioneer && (
-          <div hidden={route.kind !== 'create-lot'}>
+          <div key={`lot-creation:${sessionIdentity}`} hidden={route.kind !== 'create-lot'}>
             <LotCreation
               onSessionExpired={handleSessionExpired}
               onShowMyLots={() => navigate(routePath({ kind: 'my-lots' }))}

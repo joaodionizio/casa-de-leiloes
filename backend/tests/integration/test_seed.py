@@ -185,6 +185,7 @@ def seed_env(test_database_url: str, **overrides: str) -> dict[str, str]:
             "PSEUDONYM_SECRET",
         )
     }
+    env["ENABLE_DEMO_SEED"] = "1"
     env["DATABASE_URL"] = test_database_url
     env["AUDIT_HMAC_SECRET"] = os.environ["AUDIT_HMAC_SECRET"]
     env.update(overrides)
@@ -253,8 +254,8 @@ def test_the_seed_fails_without_a_valid_audit_secret_and_never_echoes_it(
 def test_start_script_runs_migrations_then_seed_then_server() -> None:
     script = (Path(BACKEND_DIR) / "scripts" / "start.sh").read_text()
     order = [
-        script.index("alembic upgrade head"),
-        script.index("python -m app.seed"),
+        script.index("python -m app.startup migrate"),
+        script.index("python -m app.startup seed"),
         script.index("exec uvicorn"),
     ]
     assert order == sorted(order)

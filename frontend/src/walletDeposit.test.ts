@@ -37,6 +37,7 @@ test('um depósito por conta: o segundo envio da mesma conta não sai', async ()
 
   assert.notEqual(first, null)
   assert.equal(second, null)
+  await new Promise<void>(resolve => setImmediate(resolve))
   assert.deepEqual(control.sent, [1000])
   assert.equal(pendingDepositOf('a@example.com'), first)
 
@@ -55,6 +56,7 @@ test('o depósito de uma conta não bloqueia nem aparece para outra', async () =
 
   const fromB = startDeposit('b2@example.com', 700, other.send)
   assert.notEqual(fromB, null)
+  await new Promise<void>(resolve => setImmediate(resolve))
   assert.deepEqual(other.sent, [700])
 
   control.finish({ kind: 'confirmed', wallet: WALLET })
@@ -130,4 +132,54 @@ test('sendDeposit: erro ambíguo faz uma única releitura e nunca outro POST', a
     reread: { ok: false, failure: 'server' },
   })
   assert.deepEqual(failing, ['POST /api/wallet/deposit', 'GET /api/wallet'])
+})
+
+test('uma intenção desconhecida mantém a chave até a reconciliação confirmada', async () => {
+  const { savedIntentOf, reconcileDeposit } = await import('./walletDeposit.ts')
+  let sentKey = ''
+  const owner = 'reconcile@example.com'
+  const entry = startDeposit(owner, 1000, async (_, key) => {
+    sentKey = key
+    return { kind: 'uncertain', reread: { ok: true, wallet: WALLET } }
+  })
+  await entry?.outcome
+  assert.match(sentKey, /^[0-9a-f-]{36}$/)
+  assert.equal(savedIntentOf(owner)?.key, sentKey)
+  assert.equal(startDeposit(owner, 2000), null)
+  const calls: string[] = []
+  serve([{ status: 404 }], calls)
+  assert.deepEqual(await reconcileDeposit(owner)?.outcome, { kind: 'unresolved' })
+  assert.equal(savedIntentOf(owner)?.key, sentKey)
+  assert.deepEqual(calls, [`GET /api/wallet/deposits/${sentKey}`])
+  serve([{ status: 200, body: { amount_cents: 1000, wallet: WALLET } }], calls)
+  assert.deepEqual(await reconcileDeposit(owner)?.outcome, { kind: 'confirmed', wallet: WALLET })
+  assert.equal(savedIntentOf(owner), null)
+})
+
+test('reenvio explícito usa a chave original e uma nova intenção recebe outra', async () => {
+  const { savedIntentOf, reconcileDeposit } = await import('./walletDeposit.ts')
+  const owner = 'retry@example.com'
+  await startDeposit(owner, 1000, async () => ({
+    kind: 'uncertain', reread: { ok: true, wallet: WALLET },
+  }))?.outcome
+  const key = savedIntentOf(owner)!.key
+  const calls: string[] = []
+  let postedKey: string | null = null
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push(`${init?.method ?? 'GET'} ${String(input)}`)
+    if (init?.method === 'POST') {
+      postedKey = new Headers(init.headers).get('Idempotency-Key')
+      return Response.json(WALLET)
+    }
+    return new Response('{}', { status: 404 })
+  }) as typeof fetch
+  assert.equal((await reconcileDeposit(owner, true)?.outcome)?.kind, 'confirmed')
+  assert.equal(postedKey, key)
+  assert.equal(calls.length, 2)
+  let nextKey = ''
+  await startDeposit(owner, 1000, async (_, key) => {
+    nextKey = key
+    return { kind: 'confirmed', wallet: WALLET }
+  })?.outcome
+  assert.notEqual(nextKey, key)
 })

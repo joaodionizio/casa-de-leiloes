@@ -92,7 +92,7 @@ def test_matrix_isolation_receipt_privacy_and_no_effects(
         and "FOR UPDATE" not in sql.upper()
         for sql in recorder.statements
     )
-    assert len(recorder.statements) == 2  # session identity and one consistent snapshot
+    assert len(recorder.statements) == 3  # session, user and one consistent snapshot
     items = {item["lot_id"]: item for item in response.json()["items"]}
     assert set(items) == {str(id) for id in (own, lost, live, pending)}
     won = items[str(own)]

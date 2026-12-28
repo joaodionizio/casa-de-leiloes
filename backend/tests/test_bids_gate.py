@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from app import bids
+from app import integrity_keys
 from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
@@ -142,13 +142,13 @@ def test_only_the_alias_of_the_current_leader_is_recomputed(
     rows = chain([USER_A, USER_B, USER_A, USER_B])
     lot = lot_for(rows)
     calls: list[uuid.UUID] = []
-    real = bids.generate_bidder_alias
+    real = integrity_keys.generate_bidder_alias
 
     def spy(**kwargs: Any) -> str:
         calls.append(kwargs["user_id"])
         return real(**kwargs)
 
-    monkeypatch.setattr(bids, "generate_bidder_alias", spy)
+    monkeypatch.setattr(integrity_keys, "generate_bidder_alias", spy)
 
     assert isinstance(gate(lot, rows), AuthenticatedLot)
     assert calls == [USER_B]  # nenhum alias histórico
@@ -288,7 +288,7 @@ def test_an_empty_lot_cannot_have_a_leader_or_a_current_bid(
 @pytest.mark.parametrize(
     "mutate",
     [
-        lambda row: setattr(row, "canonical_version", 2),
+        lambda row: setattr(row, "canonical_version", 3),
         lambda row: setattr(row, "bidder_alias", "Licitante-minusculo0000"),
         lambda row: setattr(row, "placed_at", START.replace(tzinfo=None)),
         lambda row: setattr(row, "sequence", 0),
@@ -354,7 +354,7 @@ def test_a_malformed_row_wins_over_a_chain_mismatch() -> None:
     rows = chain([USER_A, USER_B])
     lot = lot_for(rows)
     rows[0].amount_cents = 1  # cadeia quebrada
-    rows[1].canonical_version = 2  # estrutura inválida
+    rows[1].canonical_version = 3  # estrutura inválida
 
     assert gate(lot, rows) == conflict(IntegrityFailure.MALFORMED_STATE)
 
@@ -398,3 +398,30 @@ def test_the_conflict_carries_only_the_category() -> None:
     assert replace(result, reason=IntegrityFailure.CHAIN_MISMATCH).reason is (
         IntegrityFailure.CHAIN_MISMATCH
     )
+
+
+def test_mixed_history_binds_each_v2_identity_without_rewriting_v1() -> None:
+    from app.bid_integrity import canonical_from_row
+
+    rows = chain([USER_A, USER_B, USER_A, USER_B])
+    original_v1_hash = rows[0].current_hash
+    for row in rows[1:]:
+        row.canonical_version = 2
+        row.previous_hash = rows[row.sequence - 2].current_hash
+        row.current_hash = compute_bid_hash(
+            canonical_from_row(row, audit_hmac_secret=AUDIT)
+        )
+    lot = lot_for(rows)
+    assert isinstance(gate(lot, rows), AuthenticatedLot)
+    assert rows[0].current_hash == original_v1_hash
+    # A non-leading participant must remain bound even if the leader is unchanged.
+    rows[1].bidder_id = USER_A
+    assert gate(lot, rows) == conflict(IntegrityFailure.CHAIN_MISMATCH)
+
+
+def test_v1_cannot_authenticate_historical_nonleader_identity() -> None:
+    rows = chain([USER_A, USER_B])
+    lot = lot_for(rows)
+    rows[0].bidder_id = USER_B
+    # v1 only covered the persisted alias. No retroactive guarantee is claimed.
+    assert isinstance(gate(lot, rows), AuthenticatedLot)

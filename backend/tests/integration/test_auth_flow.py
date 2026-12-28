@@ -22,6 +22,7 @@ from tests.auth_support import (
     forge_token,
     json_headers,
     login,
+    replace_test_cookie,
     secret_of,
     seed_demo_users,
     seeded_id,
@@ -107,7 +108,7 @@ def test_token_is_in_the_cookie_only_never_in_the_body(
     assert token not in response.text
     assert "token" not in response.text.lower()
     claims = jwt.decode(token, secret_of(client), algorithms=["HS256"])
-    assert sorted(claims) == ["exp", "iat", "role", "sub"]
+    assert sorted(claims) == ["exp", "iat", "jti", "role", "sub"]
     assert claims["sub"] == str(seeded_id(AUCTIONEER_EMAIL))
     assert claims["role"] == "AUCTIONEER"
     assert AUCTIONEER_EMAIL not in token
@@ -274,8 +275,10 @@ def test_me_with_a_tampered_cookie_is_401(
     login(client, HTTPS_ORIGIN, BIDDER_EMAIL)
     name = cookie_name_of(client)
     token = client.cookies.get(name)
-    client.cookies.set(
-        name, token[:-3] + ("abc" if not token.endswith("abc") else "xyz")
+    # Replace the existing cookie, avoiding duplicate domains in the client jar.
+    client.cookies.clear()
+    replace_test_cookie(
+        client, name, token[:-3] + ("abc" if not token.endswith("abc") else "xyz")
     )
 
     assert client.get("/api/me").status_code == 401
@@ -285,7 +288,8 @@ def test_me_with_an_expired_forged_token_is_401(
     monkeypatch: pytest.MonkeyPatch, seeded: sessionmaker[Session]
 ) -> None:
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
-    client.cookies.set(
+    replace_test_cookie(
+        client,
         cookie_name_of(client),
         forge_token(
             client,
@@ -296,16 +300,17 @@ def test_me_with_an_expired_forged_token_is_401(
     assert client.get("/api/me").status_code == 401
 
 
-def test_a_valid_forged_token_for_a_seeded_user_proves_the_control(
+def test_signed_token_without_a_persisted_session_is_rejected(
     monkeypatch: pytest.MonkeyPatch, seeded: sessionmaker[Session]
 ) -> None:
-    # Controle: o mesmo token, não expirado, é aceito. Sem ele, os testes de
-    # expirado e de papel incoerente poderiam passar por outro motivo.
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
-    client.cookies.set(
-        cookie_name_of(client), forge_token(client, sub=seeded_id(BIDDER_EMAIL))
+    login(client, HTTPS_ORIGIN, BIDDER_EMAIL)
+    assert client.get("/api/me").status_code == 200
+    client.cookies.clear()
+    replace_test_cookie(
+        client, cookie_name_of(client), forge_token(client, sub=seeded_id(BIDDER_EMAIL))
     )
-    assert client.get("/api/me").json() == {"email": BIDDER_EMAIL, "role": "BIDDER"}
+    assert client.get("/api/me").status_code == 401
 
 
 def test_me_after_the_user_is_deleted_is_401(
@@ -343,11 +348,11 @@ def test_cookie_of_the_other_mode_is_not_accepted(
     token = https_client.cookies.get("__Host-auction_session")
 
     http_client = make_client(monkeypatch, seeded, HTTP_ORIGIN)
-    http_client.cookies.set("__Host-auction_session", token)
+    replace_test_cookie(http_client, "__Host-auction_session", token)
     assert http_client.get("/api/me").status_code == 401
 
     other_https = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
-    other_https.cookies.set("auction_session", token)
+    replace_test_cookie(other_https, "auction_session", token)
     assert other_https.get("/api/me").status_code == 401
 
 
@@ -389,7 +394,7 @@ def test_logout_without_session_or_with_an_invalid_cookie_is_still_204(
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
 
     without_cookie = client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
-    client.cookies.set(cookie_name_of(client), "lixo")
+    replace_test_cookie(client, cookie_name_of(client), "lixo")
     with_garbage = client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
 
     for response in (without_cookie, with_garbage):
@@ -397,10 +402,10 @@ def test_logout_without_session_or_with_an_invalid_cookie_is_still_204(
         assert len(response.headers.get_list("set-cookie")) == 1
 
 
-def test_a_token_copied_before_logout_keeps_working_until_exp(
+def test_a_token_copied_before_logout_is_revoked(
     monkeypatch: pytest.MonkeyPatch, seeded: sessionmaker[Session]
 ) -> None:
-    """Limitação declarada (AD-29, README): sem revogação no servidor."""
+    """A cópia perde acesso imediatamente após o commit do logout."""
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
     login(client, HTTPS_ORIGIN, BIDDER_EMAIL)
     name = cookie_name_of(client)
@@ -409,8 +414,8 @@ def test_a_token_copied_before_logout_keeps_working_until_exp(
     client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
     assert client.get("/api/me").status_code == 401
 
-    client.cookies.set(name, copied)
-    assert client.get("/api/me").status_code == 200
+    replace_test_cookie(client, name, copied)
+    assert client.get("/api/me").status_code == 401
 
 
 def test_login_does_not_log_the_password_hash_or_token(

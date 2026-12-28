@@ -1,13 +1,14 @@
 // Pilha real (opcional): FastAPI servindo o build, com banco de teste e seed. Só roda
-// quando `E2E_REAL_BASE_URL` aponta para uma instância assim; sem ela, o arquivo inteiro
+// quando `E2E_REAL_BASE_URL` habilita o servidor local gerenciado; sem ela, o arquivo inteiro
 // é ignorado e o resto da suíte segue simulado. Prova o que a simulação não pode: que
 // `/api/*` nunca cai no fallback da SPA e que as rotas públicas reais respondem JSON.
 //
 // Exemplo (veja o README, "Testes de navegador"):
-//   E2E_REAL_BASE_URL=http://localhost:8000 npm run test:e2e -- real-stack
+//   E2E_REAL_BASE_URL=http://localhost:8765 npm run test:e2e -- real-stack
 import { expect, test } from '@playwright/test'
+import { realStackTarget } from '../src/realStackTarget.ts'
 
-const base = process.env.E2E_REAL_BASE_URL ?? ''
+const base = realStackTarget(process.env.E2E_REAL_BASE_URL)
 const UNKNOWN = '00000000-0000-4000-8000-0000000009ff'
 
 test.describe('pilha real (FastAPI + build + PostgreSQL)', () => {
@@ -108,5 +109,12 @@ test.describe('pilha real (FastAPI + build + PostgreSQL)', () => {
     await expect(page.getByText('Não foi possível carregar a vitrine.')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Entrar', exact: true })).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/$`))
+    await page.getByRole('button', { name: 'Ativar modo escuro' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    await page.getByRole('button', { name: 'Ativar modo claro' }).click()
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   })
 })

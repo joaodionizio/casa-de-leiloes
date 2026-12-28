@@ -1,0 +1,285 @@
+/* ÁTRIO — composição editorial e componentes compartilhados. */
+.skip-link {
+  position: fixed;
+  inset: .5rem auto auto .5rem;
+  z-index: 100;
+  padding: .75rem 1rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transform: translateY(-160%);
+}
+.skip-link:focus { transform: none; }
+:focus-visible {
+  outline: 2px solid var(--color-brand-strong);
+  outline-offset: 3px;
+}
+#main-content:focus { outline: none; }
+.page-container {
+  max-width: var(--content-width);
+  padding-inline: var(--page-gutter);
+}
+.app-main { padding-block: clamp(1.5rem, 4vw, 3.5rem); }
+.site-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header-inner {
+  gap: .5rem clamp(.75rem, 2vw, 2rem);
+  min-height: 4rem;
+  padding-block: .375rem;
+}
+.site-brand { min-height: 2.75rem; }
+.site-brand-name, .site-footer-name { letter-spacing: .17em; }
+.site-nav { gap: clamp(.25rem, 1.3vw, 1.5rem); }
+.site-nav-item {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: .5rem .25rem;
+  font-size: .9375rem;
+  font-weight: 500;
+  color: var(--color-text);
+}
+.site-nav-item[aria-current='page'] {
+  color: var(--color-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px var(--color-brand-strong);
+}
+.theme-toggle { min-width: 2.75rem; min-height: 2.75rem; padding: .375rem; }
+.button {
+  min-height: 2.75rem;
+  border-radius: 3px;
+  line-height: 1.35;
+}
+.button-secondary { border-color: var(--color-control-border); }
+.field input, .field select, .vitrine-phase-select select {
+  min-height: 2.75rem;
+  border-color: var(--color-control-border);
+  border-radius: 3px;
+}
+input::placeholder { color: var(--color-muted); opacity: 1; }
+a:not([class]) { text-underline-offset: .2em; }
+.vitrine { gap: clamp(1.25rem, 2vw, 2rem); }
+.vitrine-intro { display: grid; gap: .25rem; }
+.editorial-kicker, .featured-kicker {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.vitrine-intro h1, .wallet h1, .my-wins h1, .my-lots h1,
+.catalog h1, .login-section h1, .register-section h1, .lot-step h1,
+.receipt-page h1, .notice-page h1, .audit-page h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.vitrine-intro h1, .vitrine-intro > p { margin: 0; }
+.vitrine-intro > p:last-child { color: var(--color-muted); }
+.vitrine-filters {
+  align-items: end;
+  border-block: 1px solid var(--color-border);
+  padding-block: 1rem .625rem;
+}
+.vitrine-search { min-width: 0; }
+.vitrine-search input { width: 100%; }
+.vitrine-filter-summary { min-height: 1.5rem; }
+.featured {
+  overflow: hidden;
+  background: var(--color-art-field-edge);
+  border-block: 1px solid var(--color-border);
+  gap: 0;
+}
+.featured-art {
+  min-width: 0;
+  background: radial-gradient(ellipse at center, var(--color-art-field) 30%, var(--color-art-field-edge) 80%);
+}
+.featured-art .artwork-image-large {
+  background: transparent;
+  width: 100%;
+  height: clamp(14rem, 52vw, 25rem);
+  padding: clamp(.75rem, 2vw, 2rem);
+}
+.featured-art .artwork-image-large img { object-fit: contain; }
+.featured-info {
+  padding: 1.25rem var(--page-gutter) 1.75rem;
+  gap: .625rem;
+}
+.featured-kicker { display: block; margin: 0; }
+.featured-title {
+  font-size: clamp(1.9rem, 3.6vw, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+.featured-bid {
+  border-top: 1px solid var(--color-border);
+  padding-top: .875rem;
+  margin-top: .5rem;
+  width: 100%;
+}
+.featured-bid-value { font-family: var(--font-ui); font-size: 1.625rem; font-weight: 600; }
+.featured-when { color: var(--color-muted); font-size: .9375rem; }
+.featured-cta { margin-top: .5rem; }
+.vitrine > .as-of { margin-block: -.75rem; }
+.vitrine-section-head { padding-bottom: .75rem; margin-bottom: 1rem; }
+.vitrine-section-head h2, .lot-page-details h2, .bid-history h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2.125rem);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.rail-title, .closed-title { font-family: var(--font-display); font-weight: 500; }
+.rail-link, .closed-link { border-radius: 2px; }
+.artwork-image-card, .lot-page-art .artwork-image-large, .receipt-art .artwork-image-large {
+  background: var(--color-art-field);
+}
+.lot-page-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.lot-page-info, .lot-page-gallery { min-width: 0; }
+.lot-page-info { display: flex; flex-direction: column; gap: .75rem; }
+.lot-page-status {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  padding-block: .75rem;
+  border-block: 1px solid var(--color-border);
+}
+.lot-page-title { font-size: clamp(2rem, 3.5vw, 3.25rem); font-weight: 500; line-height: 1.13; }
+.lot-page-art { position: static; }
+.lot-page-gallery .bid-history { margin-top: 2rem; }
+.bid-panel { gap: .875rem; }
+.room-refresh {
+  background: var(--color-surface-subtle);
+  border-left: 2px solid var(--color-border);
+  padding: .75rem;
+  gap: .375rem;
+}
+.room-refresh p { margin: 0; }
+.room-refresh .button { align-self: flex-start; }
+.bid-notice, .bid-settlement-notice { border-radius: 3px; }
+.bid-notice-uncertain { border-left: 3px solid var(--color-warning); padding: .75rem; }
+.bid-figures { grid-template-columns: minmax(0, 1fr); }
+.bid-current { font-family: var(--font-ui); font-weight: 600; }
+.room-countdown-value { font-family: var(--font-ui); font-weight: 600; }
+.lot-page > .bid-notice { padding: 1rem; }
+.wallet, .login-section, .register-section, .notice-page { margin-inline: auto; }
+.wallet h1, .my-wins h1, .catalog h1, .login-section h1 { margin-bottom: 1.5rem; }
+.wallet-available dd { font-family: var(--font-ui); }
+.site-footer { background: var(--color-surface); padding-block: 3rem 1.5rem; }
+.site-footer h2 { font-family: var(--font-ui); font-weight: 600; }
+.site-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; }
+@media (min-width: 64rem) {
+  .featured {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    min-height: 0;
+  }
+  .featured-info { grid-column: 1; grid-row: 1; padding: clamp(1.5rem, 3vw, 3rem); }
+  .featured-art { grid-column: 2; grid-row: 1; }
+  .featured-art .artwork-image-large { height: clamp(24rem, 37vw, 35rem); }
+  .featured-art:has([data-failed='false'][data-landscape='true'])::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: 0 auto 1.75rem 0;
+    width: 7%;
+    background: linear-gradient(90deg, var(--color-art-field-edge), transparent);
+  }
+  .lot-page-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    column-gap: clamp(2rem, 4vw, 4rem);
+  }
+  .lot-page-info { grid-column: 2; grid-row: 1; }
+  .lot-page-gallery { grid-column: 1; grid-row: 1; }
+  .lot-page-art .artwork-image-large { max-height: 70vh; }
+}
+@media (max-width: 63.99rem) {
+  .vitrine-filters { grid-template-columns: minmax(0, 1fr); }
+  .vitrine-filter-summary { grid-column: 1; }
+  .vitrine-phase-select { max-width: 22rem; }
+  .site-header-inner { gap: .25rem .75rem; }
+}
+@media (max-width: 30rem) {
+  .site-header-inner { justify-content: space-between; }
+  .site-nav { order: 5; flex-basis: 100%; flex-wrap: wrap; }
+  .site-header-inner .account { flex-basis: 100%; }
+  .featured-info { padding-inline: 1rem; }
+  .featured-cta { align-self: stretch; }
+  .bid-panel .button { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .site-nav-item[aria-current='page'] { text-decoration: underline; }
+  .button, .field input, .field select { border: 1px solid ButtonText; }
+}
+/* Suaviza apenas a margem da imagem carregada. O centro permanece integralmente opaco. */
+.featured-art [data-failed='false'] img {
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+@media (forced-colors: active), print {
+  .featured-art [data-failed='false'] img { mask-image: none; }
+}
+
+@media (max-width: 63.99rem) {
+  .vitrine-intro .editorial-kicker { display: none; }
+  .vitrine-intro h1 { font-size: clamp(2rem, 5vw, 2.75rem); }
+  .vitrine-intro > p:last-child { font-size: .9375rem; }
+  .vitrine-filters {
+    display: flex;
+    align-items: end;
+    gap: .5rem 1rem;
+    padding-block: .75rem;
+  }
+  .vitrine-search { flex: 1 1 15rem; }
+  .vitrine-phase-select { display: flex; flex: 0 1 10rem; }
+  .vitrine-filter-summary { flex-basis: 100%; }
+  .featured-art .artwork-image-large { height: clamp(11rem, 40vw, 16rem); }
+  .featured-info { gap: .375rem; padding-block: .875rem 1.25rem; }
+  .featured-title { font-size: clamp(1.75rem, 5vw, 2.5rem); }
+  .featured-bid { padding-top: .5rem; margin-top: .25rem; }
+  .featured-cta { margin-top: .25rem; }
+}
+@media (max-width: 35rem) {
+  .vitrine-search { flex-basis: 100%; }
+  .vitrine-phase-select { flex: 1 1 9rem; }
+  .vitrine-filter-summary { flex: 1 1 7rem; align-self: end; min-height: 2.75rem; }
+  .site-header-inner { min-height: 0; }
+  .featured-cta { align-self: flex-start; }
+}
+@media (min-width: 48rem) {
+  .site-header-inner { justify-content: flex-start; }
+  .site-nav { margin-inline-end: auto; }
+}
+@media (max-width: 35rem) {
+  .featured-art .artwork-image-large {
+    height: 13rem;
+    padding: .75rem;
+  }
+}
+.wallet-feedback:has(.wallet-notice-uncertain),
+.wallet-feedback:has(.catalog-failure),
+.wallet-feedback:has(.wallet-notice-error) {
+  padding: 1rem;
+  border-inline-start: 3px solid var(--color-warning);
+  background: var(--color-surface-subtle);
+}
+.wallet-feedback .catalog-failure { margin-top: .75rem; }
+.wallet-feedback .wallet-notice:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wallet-feedback:has(.wallet-notice-error) { border-inline-start-color: var(--color-danger); }

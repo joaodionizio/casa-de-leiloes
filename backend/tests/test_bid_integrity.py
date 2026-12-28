@@ -135,7 +135,11 @@ def extend(records, previous_state, signature, emitted, lot_id=LOT):
 @pytest.mark.parametrize(
     "factory,fields",
     [
-        (bid, "v lot_id sequence bidder_alias amount_cents timestamp previous_hash"),
+        (
+            bid,
+            "v lot_id sequence bidder_alias amount_cents timestamp previous_hash "
+            "identity_commitment",
+        ),
         (state, "v lot_id bid_count final_hash"),
         (lambda: VerifiableBid(bid=bid(), current_hash=BID_HASH), "bid current_hash"),
     ],
@@ -147,6 +151,8 @@ def test_exact_fields_and_frozen_types(factory, fields):
         setattr(obj, fields.split()[0], None)
     values = {f.name: getattr(obj, f.name) for f in dataclasses.fields(obj)}
     for field in values:
+        if field == "identity_commitment":
+            continue  # Optional in v1.
         with pytest.raises(ValueError, match=field):
             type(obj)(**{k: v for k, v in values.items() if k != field})
     with pytest.raises(ValueError, match="unexpected"):
@@ -158,7 +164,7 @@ def test_exact_fields_and_frozen_types(factory, fields):
 @pytest.mark.parametrize(
     "factory,field,invalid",
     [
-        (bid, "v", [0, 2, -1, True, False, 1.0, "1", None]),
+        (bid, "v", [0, 3, -1, True, False, 1.0, "1", None]),
         (state, "v", [0, 2, -1, True, False, 1.0, "1", None]),
         (bid, "sequence", [0, -1, True, False, 1.0, "1", None]),
         (bid, "amount_cents", [0, -1, MAX_CENTS + 1, True, False, 1.0, 1.5, "1", None]),

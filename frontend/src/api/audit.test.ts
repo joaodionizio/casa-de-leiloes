@@ -48,3 +48,17 @@ test('fetchAudit uses same-origin/no-store and maps failures', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline') })
   assert.deepEqual(await fetchAudit(ID, new AbortController().signal), { ok: false, failure: 'server' })
 })
+
+test('auditoria v2 exige compromisso opaco e aceita prefixo v1', () => {
+  const data = filled()
+  const legacy = data.bids[0]
+  const modern = {
+    ...legacy, sequence: 2, canonical_version: 2 as const,
+    previous_hash: legacy.current_hash, current_hash: 'b'.repeat(64),
+    identity_commitment: 'c'.repeat(64),
+  }
+  const mixed = { ...data, bid_count: 2, final_hash: modern.current_hash, bids: [legacy, modern] }
+  assert.equal(isAudit(mixed, ID), true)
+  assert.equal(isAudit({ ...mixed, bids: [legacy, { ...modern, identity_commitment: null }] }, ID), false)
+  assert.equal(isAudit({ ...mixed, bids: [legacy, { ...modern, identity_commitment: 'private' }] }, ID), false)
+})

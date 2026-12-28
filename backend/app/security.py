@@ -7,7 +7,7 @@ para a expiração da sessão.
 
 import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -16,7 +16,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 
 JWT_ALGORITHM = "HS256"
-REQUIRED_CLAIMS = ["sub", "role", "iat", "exp"]
+REQUIRED_CLAIMS = ["sub", "role", "iat", "exp", "jti"]
 SESSION_LIFETIME = timedelta(hours=8)
 SESSION_MAX_AGE_SECONDS = int(SESSION_LIFETIME.total_seconds())
 
@@ -48,10 +48,12 @@ def verify_reference_password(plain: str) -> None:
     verify_password(_reference_hash(), plain)
 
 
-def issue_token(user_id: uuid.UUID, role: str, secret: str) -> str:
-    now = datetime.now(UTC)
+def issue_token(
+    user_id: uuid.UUID, role: str, secret: str, session_id: uuid.UUID, now: datetime
+) -> str:
     claims = {
         "sub": str(user_id),
+        "jti": str(session_id),
         "role": role,
         "iat": now,
         "exp": now + SESSION_LIFETIME,

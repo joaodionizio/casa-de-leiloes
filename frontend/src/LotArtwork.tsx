@@ -1,7 +1,7 @@
 import ArtworkImage from './ArtworkImage'
 
 // O que a obra precisa mostrar; `ArtworkDetail` e `LotResponse` satisfazem.
-export interface LotArtworkInfo {
+interface LotArtworkInfo {
   external_id: number
   title: string | null
   artist_display: string | null

@@ -106,7 +106,7 @@ def insert_bid(seeded: sessionmaker[Session], row: dict[str, Any]) -> None:
 def test_lots_gets_the_five_columns_after_the_existing_ones(db_engine: Engine) -> None:
     columns = {c["name"]: c for c in inspect(db_engine).get_columns("lots")}
 
-    assert list(columns) == LOT_COLUMNS
+    assert list(columns) == [*LOT_COLUMNS, "anchor_key_id"]
     # A 0006 (Story 3.6) acrescenta `cancelled_at` depois destas cinco.
     assert LOT_COLUMNS[-6:-1] == NEW_LOT_COLUMNS
     for name in ("current_bid_cents", "current_leader_id", "anchor_hmac"):
@@ -154,9 +154,10 @@ def test_lot_check_and_foreign_key_names_are_exact(db_engine: Engine) -> None:
     assert leader["referred_table"] == "users"
     assert leader["constrained_columns"] == ["current_leader_id"]
     assert leader["options"].get("ondelete") == "RESTRICT"
-    # Sem índice novo em `lots` e sem `UNIQUE` (a mesma obra pode virar vários lotes).
+    # O scheduler usa o índice parcial de vencimento da 0011.
     assert [i["name"] for i in inspector.get_indexes("lots")] == [
-        "ix_lots_auctioneer_id"
+        "ix_lots_auctioneer_id",
+        "ix_lots_pending_end",
     ]
     assert inspector.get_unique_constraints("lots") == []
 
@@ -177,8 +178,9 @@ def test_bids_has_the_agreed_columns_types_and_no_defaults(db_engine: Engine) ->
             ).all()
         )
 
-    assert list(columns) == BID_COLUMNS
-    assert all(column["nullable"] is False for column in columns.values())
+    assert list(columns) == [*BID_COLUMNS, "audit_key_id"]
+    assert columns["audit_key_id"]["nullable"] is True
+    assert all(columns[name]["nullable"] is False for name in BID_COLUMNS)
     # Sem default: `placed_at` é o instante do passo 3, nunca gerado pelo banco.
     assert all(column["default"] is None for column in columns.values())
     assert types == {
@@ -191,6 +193,7 @@ def test_bids_has_the_agreed_columns_types_and_no_defaults(db_engine: Engine) ->
         "previous_hash": "text",
         "current_hash": "text",
         "canonical_version": "smallint",
+        "audit_key_id": "character varying",
     }
 
 
@@ -207,6 +210,7 @@ def test_bids_constraint_names_and_keys_are_exact(db_engine: Engine) -> None:
     assert unique["column_names"] == ["lot_id", "previous_hash"]
     assert sorted(c["name"] for c in inspector.get_check_constraints("bids")) == [
         "ck_bids_amount_range",
+        "ck_bids_audit_key_id_format",
         "ck_bids_bidder_alias_format",
         "ck_bids_canonical_version",
         "ck_bids_current_hash_format",
@@ -222,9 +226,9 @@ def test_bids_constraint_names_and_keys_are_exact(db_engine: Engine) -> None:
         assert foreign_keys[name]["referred_table"] == table
         assert foreign_keys[name]["constrained_columns"] == [column]
         assert foreign_keys[name]["options"].get("ondelete") == "RESTRICT"
-    # Nenhum índice além dos da PK e da UNIQUE (sem UUID substituto, sem índice extra).
-    assert {i["name"] for i in inspector.get_indexes("bids")} <= {
-        "uq_bids_lot_id_previous_hash"
+    assert {i["name"] for i in inspector.get_indexes("bids")} == {
+        "ix_bids_bidder_lot",
+        "uq_bids_lot_id_previous_hash",
     }
 
 
@@ -417,7 +421,7 @@ def test_a_user_that_leads_a_lot_cannot_be_deleted(
         ({"previous_hash": "a" * 63}, "ck_bids_previous_hash_format"),
         ({"current_hash": "z" * 64}, "ck_bids_current_hash_format"),
         ({"current_hash": "a" * 65}, "ck_bids_current_hash_format"),
-        ({"canonical_version": 2}, "ck_bids_canonical_version"),
+        ({"canonical_version": 3}, "ck_bids_canonical_version"),
         ({"canonical_version": 0}, "ck_bids_canonical_version"),
     ],
 )
@@ -522,7 +526,9 @@ def test_placed_at_keeps_microseconds(
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     yield
     command.upgrade(alembic_config(test_database_url), "head")
     db_engine.dispose()

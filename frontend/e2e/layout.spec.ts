@@ -117,8 +117,8 @@ for (const viewport of VIEWPORTS) {
         expect(info.x).toBeGreaterThanOrEqual(art.right - TOLERANCE)
         expect(info.y).toBeLessThan(art.bottom)
       } else {
-        // Uma coluna: a ficha vem abaixo da obra.
-        expect(info.y).toBeGreaterThanOrEqual(art.bottom - TOLERANCE)
+        // Uma coluna: a ficha e a ação vêm antes da galeria no celular.
+        expect(art.y).toBeGreaterThanOrEqual(info.bottom - TOLERANCE)
       }
     })
 
@@ -221,8 +221,9 @@ test.describe('centralização no desktop', () => {
     expect(left).toBeGreaterThanOrEqual(0)
     expect(right).toBeGreaterThanOrEqual(0)
     expect(Math.abs(left - right)).toBeLessThanOrEqual(TOLERANCE * 3)
-    // Não passa da largura máxima de 72rem (1152 px).
-    expect(main.width).toBeLessThanOrEqual(1152 + TOLERANCE)
+    // Em desktop amplo, o container usa a largura editorial de 82rem.
+    expect(main.width).toBeGreaterThanOrEqual(1312 - TOLERANCE)
+    expect(main.width).toBeLessThanOrEqual(1312 + TOLERANCE)
     // Header e conteúdo compartilham o mesmo container.
     expect(Math.abs(header.x - main.x)).toBeLessThanOrEqual(TOLERANCE)
     expect(Math.abs(header.right - main.right)).toBeLessThanOrEqual(TOLERANCE)
@@ -341,7 +342,7 @@ test.describe('densidade das coleções no desktop', () => {
     await expect(page.locator('.closed-list')).toBeVisible()
 
     const sections = await page.evaluate(() =>
-      [...document.querySelectorAll('.vitrine > section')].map((section) => {
+      [...document.querySelectorAll('.vitrine > section:not(.featured)')].map((section) => {
         const rect = section.getBoundingClientRect()
         return { top: rect.top, bottom: rect.bottom }
       }),

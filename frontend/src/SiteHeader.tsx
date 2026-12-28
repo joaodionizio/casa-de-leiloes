@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { roleLabel, type CurrentUser } from './api/auth'
 import AppLink from './AppLink'
 import AtrioMark from './AtrioMark'
@@ -30,6 +31,7 @@ function SiteHeader({
   logoutError,
   onLogout,
 }: SiteHeaderProps) {
+  const [accountOpen, setAccountOpen] = useState(false)
   const here = routePath(route.kind === 'not-found' ? { kind: 'vitrine' } : route)
   return (
     <header className="site-header">
@@ -39,11 +41,11 @@ function SiteHeader({
         <AppLink
           to="/"
           className="site-brand"
-          aria-label={`${PRODUCT_NAME} — ${PRODUCT_TAGLINE} — ir para a vitrine`}
+          aria-label={`${PRODUCT_NAME} ${PRODUCT_TAGLINE} — ir para a vitrine`}
         >
           <AtrioMark />
           <span className="site-brand-text">
-            <span className="site-brand-name">{PRODUCT_NAME}</span>
+            <span className="site-brand-name">{PRODUCT_NAME}</span>{' '}
             <span className="site-brand-tagline">{PRODUCT_TAGLINE}</span>
           </span>
         </AppLink>
@@ -103,16 +105,34 @@ function SiteHeader({
           </AppLink>
         )}
         {user !== null && (
-          <div className="account">
-            <span className="account-email" title={user.email}>
-              {user.email}
+          <div
+            className={`account${accountOpen ? ' account-menu-open' : ''}`}
+            onKeyDown={event => {
+              if (event.key === 'Escape') setAccountOpen(false)
+            }}
+          >
+            <span className="account-identity">
+              <span id="account-email" className="account-email" title={user.email}>
+                {user.email}
+              </span>
+              <span className="account-role">{roleLabel(user.role)}</span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="account-role">{roleLabel(user.role)}</span>
+            <button
+              type="button"
+              className="account-menu"
+              aria-label={`Conta: ${roleLabel(user.role)}`}
+              data-role={roleLabel(user.role)}
+              aria-expanded={accountOpen}
+              aria-controls="account-email"
+              onClick={() => setAccountOpen(!accountOpen)}
+            />
             <button
               type="button"
               className="button button-secondary"
-              onClick={onLogout}
+              onClick={() => {
+                setAccountOpen(false)
+                onLogout()
+              }}
               disabled={loggingOut}
             >
               {loggingOut ? 'Saindo…' : 'Sair'}

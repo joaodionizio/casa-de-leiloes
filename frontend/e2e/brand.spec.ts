@@ -6,7 +6,7 @@ import { lotId, makeLots, mockApi } from './support/mockApi'
 const LOTS = makeLots({ live: 3, scheduled: 1, ended: 2 })
 const TOLERANCE = 2
 const OLD_NAME = 'Casa de Leilões'
-const BRAND_NAME = 'ÁTRIO — Leilões de Arte — ir para a vitrine'
+const BRAND_NAME = 'ÁTRIO Leilões de Arte — ir para a vitrine'
 
 interface Rect {
   x: number

@@ -5,7 +5,7 @@
 import type { KnownBidFailure } from './api/bids.ts'
 import { formatCents } from './money.ts'
 
-export type BidNoticeKind = 'success' | 'error' | 'uncertain'
+type BidNoticeKind = 'success' | 'error' | 'uncertain'
 
 export interface BidNotice {
   kind: BidNoticeKind
@@ -28,6 +28,7 @@ const REFUSAL_TEXT: Record<KnownBidFailure, string> = {
   forbidden: 'Esta área é só para a conta de licitante.',
   unauthorized: 'Sua sessão expirou. Entre novamente.',
   not_found: 'Lote não encontrado.',
+  storage: 'Não foi possível guardar a tentativa com segurança. Verifique o armazenamento do navegador antes de enviar.',
   rejected: 'Não foi possível enviar o lance. Recarregue a página e tente novamente.',
 }
 
@@ -60,6 +61,3 @@ export function ambiguousNotice(sync: SyncOutcome | 'pending'): BidNotice {
       : 'Não foi possível confirmar o lance nem atualizar todos os dados da sala. Use Atualizar sala e confira antes de tentar de novo.'
   return { kind: 'uncertain', text, walletLink: false }
 }
-
-export const ACCEPTED_SYNC_FAILED_TEXT =
-  'Lance aceito, mas não foi possível atualizar a sala.'

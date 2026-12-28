@@ -1,17 +1,12 @@
+import type { components } from '../generated/openapi.js'
+import { apiFetch, readJson, type ApiError } from './http.ts'
 // Contrato HTTP da carteira (Story 3.1). O servidor é a única fonte dos saldos: este
 // módulo só lê e classifica respostas. Os textos exibidos nascem do status e do `code`,
 // nunca do `message`. Sem retry: um depósito nunca é reenviado automaticamente (P8).
 // Arquivo sem DOM, para o `node --test`.
 
-export interface WalletResponse {
-  total_balance_cents: number
-  committed_balance_cents: number
-  available_balance_cents: number
-}
-
-export interface DepositRequest {
-  amount_cents: number
-}
+export type WalletResponse = components['schemas']['WalletResponse']
+type DepositRequest = components['schemas']['DepositRequest']
 
 export type WalletReadFailure = 'unauthorized' | 'forbidden' | 'server'
 
@@ -57,27 +52,20 @@ export function isWalletResponse(value: unknown): value is WalletResponse {
   return committed <= total && available === total - committed
 }
 
-function errorCode(value: unknown): string | null {
+function errorCode(value: unknown): ApiError['code'] | null {
   if (typeof value !== 'object' || value === null) return null
   const code = (value as { code?: unknown }).code
   return typeof code === 'string' ? code : null
 }
 
 // Corpo JSON da resposta, ou null se não for JSON.
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
-}
 
 // Um `fetch` abortado cai no `catch` como qualquer falha de rede; quem chama descarta
 // o resultado quando o próprio sinal foi abortado.
 export async function fetchWallet(signal?: AbortSignal): Promise<WalletReadResult> {
   let response: Response
   try {
-    response = await fetch('/api/wallet', { credentials: 'same-origin', signal })
+    response = await apiFetch('/api/wallet', { signal })
   } catch {
     return { ok: false, failure: 'server' }
   }
@@ -89,14 +77,14 @@ export async function fetchWallet(signal?: AbortSignal): Promise<WalletReadResul
   return { ok: true, wallet: body }
 }
 
-export async function depositToWallet(amountCents: number): Promise<DepositResult> {
+export async function depositToWallet(amountCents: number, key?: string, signal?: AbortSignal): Promise<DepositResult> {
   const request: DepositRequest = { amount_cents: amountCents }
   let response: Response
   try {
-    response = await fetch('/api/wallet/deposit', {
+    response = await apiFetch('/api/wallet/deposit', {
       method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) },
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
       body: JSON.stringify(request),
     })
   } catch {
@@ -109,7 +97,9 @@ export async function depositToWallet(amountCents: number): Promise<DepositResul
   }
   // 5xx (ou qualquer resposta que não seja uma recusa conhecida do servidor): o
   // depósito pode ter sido gravado antes da falha.
-  if (response.status >= 500) return { ok: false, failure: 'ambiguous' }
+  if (response.status >= 500 || (response.status === 409 && errorCode(body) === 'idempotency_conflict')) {
+    return { ok: false, failure: 'ambiguous' }
+  }
   const code = errorCode(body)
   if (response.status === 422 && code === 'balance_limit_exceeded') {
     return { ok: false, failure: 'balance_limit' }
@@ -124,4 +114,27 @@ export async function depositToWallet(amountCents: number): Promise<DepositResul
   if (response.status >= 400) return { ok: false, failure: 'rejected' }
   // 1xx/2xx/3xx inesperado: não dá para afirmar nada.
   return { ok: false, failure: 'ambiguous' }
+}
+
+
+export type DepositLookup =
+  | { kind: 'confirmed'; amountCents: number; wallet: WalletResponse }
+  | { kind: 'missing' }
+  | { kind: 'unknown' }
+
+export async function lookupDeposit(key: string, signal?: AbortSignal): Promise<DepositLookup> {
+  try {
+    const response = await apiFetch(`/api/wallet/deposits/${encodeURIComponent(key)}`, { cache: 'no-store', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000) })
+    if (response.status === 404) return { kind: 'missing' }
+    if (response.status !== 200) return { kind: 'unknown' }
+    const body = await readJson(response)
+    if (typeof body !== 'object' || body === null) return { kind: 'unknown' }
+    const result = body as Record<string, unknown>
+    if (!isNonNegativeSafeInteger(result.amount_cents) || result.amount_cents < 1 || !isWalletResponse(result.wallet)) {
+      return { kind: 'unknown' }
+    }
+    return { kind: 'confirmed', amountCents: result.amount_cents, wallet: result.wallet }
+  } catch {
+    return { kind: 'unknown' }
+  }
 }

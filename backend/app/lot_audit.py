@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_serializer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -21,15 +21,14 @@ from app.access import AccessPolicy, api_route
 from app.bid_integrity import (
     GENESIS_HASH,
     AnchorState,
-    CanonicalBid,
     VerifiableBid,
-    verify_anchor_hmac,
     verify_bid_chain,
 )
 from app.bids import Bid, PublicSettlement
 from app.config import IntegrityConfig
 from app.db import get_session
 from app.errors import error_response, error_responses
+from app.integrity_keys import canonical_for_row, verify_stored_anchor
 from app.lot_settlement import LotSettlement, Receipt, _structural_conflict
 from app.lot_time import lot_phase
 from app.lots import Lot, _clock_cte, get_integrity_config
@@ -47,6 +46,14 @@ class PublicAuditBid(BaseModel):
     canonical_version: int
     previous_hash: str
     current_hash: str
+    identity_commitment: str | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        data = handler(self)
+        if self.canonical_version == 1:
+            data.pop("identity_commitment", None)
+        return data
 
 
 class PublicAudit(BaseModel):
@@ -103,22 +110,14 @@ def _verified(lot, bids, settlement, receipt, as_of, integrity):
         )
         records = tuple(
             VerifiableBid(
-                bid=CanonicalBid(
-                    v=b.canonical_version,
-                    lot_id=b.lot_id,
-                    sequence=b.sequence,
-                    bidder_alias=b.bidder_alias,
-                    amount_cents=b.amount_cents,
-                    timestamp=b.placed_at,
-                    previous_hash=b.previous_hash,
-                ),
+                bid=canonical_for_row(b, integrity),
                 current_hash=b.current_hash,
             )
             for b in bids
         )
         chain_ok = verify_bid_chain(records, lot_id=lot.id)
-        anchor_ok = verify_anchor_hmac(
-            state, lot.anchor_hmac, audit_hmac_secret=integrity.audit_hmac_secret
+        anchor_ok = verify_stored_anchor(
+            state, lot.anchor_hmac, getattr(lot, "anchor_key_id", None), integrity
         )
         phase = lot_phase(lot.starts_at, lot.ends_at, as_of)
     except ValueError:
@@ -203,7 +202,14 @@ def read_audit(session: Session, lot_id: uuid.UUID, integrity: IntegrityConfig):
         final_hash=lot.final_hash,
         bids=[
             PublicAuditBid(
-                **{name: getattr(bid, name) for name in PublicAuditBid.model_fields}
+                **{
+                    name: getattr(bid, name)
+                    for name in PublicAuditBid.model_fields
+                    if name != "identity_commitment"
+                },
+                identity_commitment=canonical_for_row(
+                    bid, integrity
+                ).identity_commitment,
             )
             for bid in bids
         ],

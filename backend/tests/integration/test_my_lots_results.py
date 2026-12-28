@@ -239,9 +239,7 @@ def test_query_count_is_constant_and_projection_omits_private_tables(
     assert len(business) == 1
     assert business[0].count("clock_timestamp()") == 1
     assert "anchor_hmac" not in business[0] and "wallet" not in business[0]
-    assert (
-        len(recorder.statements) == 2
-    )  # fixed user authentication + one business statement
+    assert len(recorder.statements) == 3  # session, user and one business statement
     assert all(
         sql.lstrip().upper().startswith(("SELECT", "WITH"))
         and "FOR UPDATE" not in sql.upper()

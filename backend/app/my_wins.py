@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Response
 from pydantic import BaseModel, ConfigDict, ValidationError
-from sqlalchemy import exists, or_, select
+from sqlalchemy import select, union_all
 from sqlalchemy.orm import Session
 
 from app.access import NO_STORE, AccessPolicy, api_route, require_bidder
@@ -46,19 +46,15 @@ class MyWinsResponse(BaseModel):
     items: list[MyWin]
 
 
-def read_my_wins_snapshot(session: Session, user_id: uuid.UUID):
+def my_wins_statement(user_id: uuid.UUID):
     clock = _clock_cte()
-    participation = exists().where(Bid.lot_id == Lot.id, Bid.bidder_id == user_id)
-    own_sale = (
-        exists()
-        .where(
-            LotSettlement.lot_id == Lot.id,
-            LotSettlement.outcome == "sold",
-            LotSettlement.winner_user_id == user_id,
-        )
-        .correlate(Lot)
+    participation = union_all(
+        select(Bid.lot_id).where(Bid.bidder_id == user_id),
+        select(LotSettlement.lot_id).where(
+            LotSettlement.outcome == "sold", LotSettlement.winner_user_id == user_id
+        ),
     )
-    rows = session.execute(
+    return (
         select(
             clock.c.as_of,
             *[column.label("l_" + column.name) for column in Lot.__table__.columns],
@@ -69,12 +65,16 @@ def read_my_wins_snapshot(session: Session, user_id: uuid.UUID):
             *[column.label("r_" + column.name) for column in Receipt.__table__.columns],
         )
         .select_from(clock)
-        .outerjoin(Lot, or_(participation, own_sale))
+        .outerjoin(Lot, Lot.id.in_(participation))
         .outerjoin(LotSettlement, LotSettlement.lot_id == Lot.id)
         .outerjoin(Receipt, Receipt.lot_id == Lot.id)
         .order_by(Lot.created_at.desc().nulls_last(), Lot.id.desc().nulls_last())
         .execution_options(autoflush=False)
-    ).all()
+    )
+
+
+def read_my_wins_snapshot(session: Session, user_id: uuid.UUID):
+    rows = session.execute(my_wins_statement(user_id)).all()
     as_of = rows[0].as_of.astimezone(UTC)
     items = []
     for row in rows:

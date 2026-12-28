@@ -29,6 +29,7 @@ from tests.auth_support import (
     forge_token,
     json_headers,
     login,
+    replace_test_cookie,
     seed_demo_users,
     seeded_id,
 )
@@ -181,13 +182,15 @@ def test_everyone_gets_the_same_body_for_the_same_database_and_instant(
     bidder = client_for(monkeypatch, seeded, BIDDER_EMAIL)
     auctioneer = client_for(monkeypatch, seeded, AUCTIONEER_EMAIL)
     tampered = client_for(monkeypatch, seeded)
-    tampered.cookies.set(
+    replace_test_cookie(
+        tampered,
         cookie_name_of(tampered),
         forge_token(tampered, secret="outro-segredo-" + "x" * 40),
         domain="testserver",
     )
     expired = client_for(monkeypatch, seeded)
-    expired.cookies.set(
+    replace_test_cookie(
+        expired,
         cookie_name_of(expired),
         forge_token(expired, issued_ago=timedelta(hours=9)),
         domain="testserver",

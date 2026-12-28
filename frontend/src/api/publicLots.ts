@@ -1,45 +1,14 @@
+import type { components } from '../generated/openapi.js'
+import { apiFetch, readJson } from './http.ts'
 // Contrato HTTP público dos lotes (Story 2.5). Sem sessão: a resposta não depende de
 // quem pede. O front só apresenta o que o servidor classificou: `phase` chega pronta
 // e nunca é recalculada aqui. Resposta fora do contrato vira falha `server`.
 
-export type LotPhase = 'scheduled' | 'live' | 'ended'
-
-export interface PublicLotSummary {
-  id: string
-  title: string | null
-  artist_display: string | null
-  date_display: string | null
-  image_url: string
-  starting_bid_cents: number
-  current_bid_cents: number | null
-  starts_at: string
-  ends_at: string
-  phase: LotPhase
-  settlement_status: 'pending' | 'settled'
-}
-
-export interface PublicLotDetail extends PublicLotSummary {
-  external_id: number
-  medium_display: string | null
-  dimensions: string | null
-  department_title: string | null
-  artwork_type_title: string | null
-  credit_line: string | null
-  source_url: string
-  min_increment_cents: number
-}
-
-export interface PublicLotsResponse {
-  as_of: string
-  live: PublicLotSummary[]
-  scheduled: PublicLotSummary[]
-  ended: PublicLotSummary[]
-}
-
-export interface PublicLotDetailResponse {
-  as_of: string
-  lot: PublicLotDetail
-}
+export type LotPhase = components['schemas']['LotPhase']
+export type PublicLotSummary = components['schemas']['PublicLotSummary']
+export type PublicLotDetail = components['schemas']['PublicLotDetail']
+export type PublicLotsResponse = components['schemas']['PublicLotsResponse']
+export type PublicLotDetailResponse = components['schemas']['PublicLotDetailResponse']
 
 export type PublicLotsResult =
   | { ok: true; data: PublicLotsResponse }
@@ -66,7 +35,7 @@ function isLotPhase(value: unknown): value is LotPhase {
   return value === 'scheduled' || value === 'live' || value === 'ended'
 }
 
-export function isPublicLotSummary(value: unknown): value is PublicLotSummary {
+function isPublicLotSummary(value: unknown): value is PublicLotSummary {
   if (!isRecord(value)) return false
   return (
     typeof value.id === 'string' &&
@@ -83,7 +52,7 @@ export function isPublicLotSummary(value: unknown): value is PublicLotSummary {
   )
 }
 
-export function isPublicLotDetail(value: unknown): value is PublicLotDetail {
+function isPublicLotDetail(value: unknown): value is PublicLotDetail {
   if (!isPublicLotSummary(value)) return false
   const candidate = value as unknown as Record<string, unknown>
   return (
@@ -120,20 +89,13 @@ export function isPublicLotDetailResponse(
   return typeof value.as_of === 'string' && isPublicLotDetail(value.lot)
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
-}
 
 // Cada chamada é uma fotografia nova: a fase só muda num novo `GET` (P3). O chamador
 // ignora o resultado quando o `signal` já foi abortado.
 export async function fetchPublicLots(signal: AbortSignal): Promise<PublicLotsResult> {
   let response: Response
   try {
-    response = await fetch('/api/lots', { credentials: 'same-origin', signal })
+    response = await apiFetch('/api/lots', { signal })
   } catch {
     return { ok: false, failure: 'server' }
   }
@@ -149,8 +111,7 @@ export async function fetchPublicLot(
 ): Promise<PublicLotResult> {
   let response: Response
   try {
-    response = await fetch(`/api/lots/${encodeURIComponent(lotId)}`, {
-      credentials: 'same-origin',
+    response = await apiFetch(`/api/lots/${encodeURIComponent(lotId)}`, {
       signal,
     })
   } catch {

@@ -15,13 +15,15 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Text,
     UniqueConstraint,
     select,
+    text,
 )
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from app.bid_integrity import GENESIS_HASH, AnchorState, verify_anchor_hmac
+from app.bid_integrity import GENESIS_HASH, AnchorState
 from app.bids import (
     IntegrityConflict,
     IntegrityFailure,
@@ -30,14 +32,22 @@ from app.bids import (
 )
 from app.config import IntegrityConfig
 from app.db import Base
+from app.integrity_keys import verify_stored_anchor
 from app.lots import Lot, database_now, lock_lot
 from app.money import MAX_CENTS
+from app.observability import traced
 from app.wallet import lock_wallet
 
 
 class LotSettlement(Base):
     __tablename__ = "lot_settlements"
     __table_args__ = (
+        Index(
+            "ix_settlements_winner_lot",
+            "winner_user_id",
+            "lot_id",
+            postgresql_where=text("outcome = 'sold'"),
+        ),
         UniqueConstraint("lot_id"),
         UniqueConstraint("id", "lot_id", name="uq_lot_settlements_id_lot_id"),
         ForeignKeyConstraint(
@@ -314,7 +324,7 @@ def prepare_settlement(
             or settlement.anchor_hmac != lot.anchor_hmac
         ):
             return IntegrityConflict(IntegrityFailure.SETTLEMENT_MISMATCH)
-        if not verify_anchor_hmac(
+        if not verify_stored_anchor(
             AnchorState(
                 v=1,
                 lot_id=lot_id,
@@ -322,7 +332,8 @@ def prepare_settlement(
                 final_hash=settlement.final_hash,
             ),
             settlement.anchor_hmac,
-            audit_hmac_secret=integrity.audit_hmac_secret,
+            getattr(lot, "anchor_key_id", None),
+            integrity,
         ):
             return IntegrityConflict(IntegrityFailure.SETTLEMENT_MISMATCH)
         if rows:
@@ -420,6 +431,7 @@ def prepare_settlement(
     )
 
 
+@traced("lot.settle")
 def settle_lot(
     session_factory: Callable[[], Session],
     *,

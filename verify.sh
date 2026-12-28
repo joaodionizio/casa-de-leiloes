@@ -20,14 +20,16 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 cd "$REPO_ROOT"
-if ! docker compose up -d --wait postgres; then
+if ! docker compose -f "$REPO_ROOT/compose.yaml" up -d --wait postgres; then
   echo "verify.sh: o PostgreSQL não subiu ou não ficou saudável." >&2
   exit 1
 fi
 
-# Defaults locais fictícios (compose.yaml); valores já definidos no ambiente vencem.
-export DATABASE_URL="${DATABASE_URL:-postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_dev}"
-export TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test}"
+# Fixed local targets: inherited production URLs must never win.
+export DATABASE_URL="postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_dev"
+export TEST_DATABASE_URL="postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test"
+# The normal gate never writes via a real-stack endpoint inherited from a shell.
+unset E2E_REAL_BASE_URL
 # Origem do Vite local (valor fictício, não é segredo); a aplicação exige APP_ORIGIN.
 export APP_ORIGIN="${APP_ORIGIN:-http://localhost:5173}"
 

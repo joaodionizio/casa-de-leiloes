@@ -133,7 +133,18 @@ def test_complete_history_public_projection_and_persisted_aliases(
     assert data["integrity"] == "verified" and len(data["bids"]) == 100
     for actual, row in zip(data["bids"], rows, strict=True):
         assert set(actual) == set(lot_audit.PublicAuditBid.model_fields)
+        from app.bid_integrity import identity_commitment
+
+        expected = identity_commitment(
+            lot_id=lot_id,
+            sequence=row["sequence"],
+            user_id=row["bidder_id"],
+            audit_hmac_secret=integrity().audit_hmac_secret,
+        )
+        assert actual["identity_commitment"] == expected
         for key in actual:
+            if key == "identity_commitment":
+                continue
             if key == "placed_at":
                 from datetime import datetime
 

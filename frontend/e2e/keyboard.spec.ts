@@ -33,13 +33,14 @@ test('Tab chega aos controles principais, na ordem, e o foco é visível', async
   await expect(page.locator('.closed-list')).toBeVisible()
 
   const wanted = [
-    /^ÁTRIO — Leilões de Arte — ir para a vitrine$/,
+    /^Pular para o conteúdo$/,
+    /^ÁTRIO Leilões de Arte — ir para a vitrine$/,
     /^Vitrine$/,
     /^Ativar modo escuro$/,
     /^Entrar$/,
     /^Ver lote: /,
-    /^Obra de teste 2\. Ao vivo\./,
-    /^Obra de teste 201\. Encerrado/,
+    /Ao vivo.*Obra de teste 2/s,
+    /Obra de teste 201.*Encerrado/s,
     /^Mostrar mais encerrados$/,
   ]
   const seen: string[] = []

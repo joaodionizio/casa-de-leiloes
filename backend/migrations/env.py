@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from app.config import get_settings, normalize_database_url
-from app.db import Base
+from app.schema import Base
 
 config = context.config
 
@@ -20,9 +20,11 @@ def get_url() -> str:
     # Chamadas programáticas (testes) passam a URL em config.attributes, para
     # nunca tocar o banco de dev nem passar a senha pelo ConfigParser.
     url = config.attributes.get("database_url")
-    if url is None:
-        url = get_settings().database_url.get_secret_value()
-    return normalize_database_url(url)
+    if "database_url" in config.attributes:
+        from tests.db_guard import assert_safe_test_target
+
+        return assert_safe_test_target(url, None)
+    return normalize_database_url(get_settings().database_url.get_secret_value())
 
 
 def run_migrations_offline() -> None:
@@ -37,8 +39,17 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = create_engine(get_url(), poolclass=pool.NullPool)
+    connectable = create_engine(
+        get_url(), poolclass=pool.NullPool, hide_parameters=True
+    )
     with connectable.connect() as connection:
+        if "database_url" in config.attributes:
+            from tests.db_guard import TEST_DB_NAME, assert_connection_is_test_database
+
+            assert_connection_is_test_database(connection, TEST_DB_NAME)
+            # SELECT starts an implicit transaction in SQLAlchemy. End it so
+            # Alembic owns (and commits) its migration transaction.
+            connection.rollback()
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()

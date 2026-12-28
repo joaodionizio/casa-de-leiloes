@@ -691,3 +691,49 @@ def test_readers_never_autoflush_dirty_caller_state(seeded, db_engine):
         )
         session.rollback()
     assert snapshot(seeded) == before
+
+
+def test_mixed_v1_v2_history_settles_and_receipt_remains_idempotent(seeded):
+    from types import SimpleNamespace
+
+    from app.bid_integrity import (
+        AnchorState,
+        canonical_from_row,
+        compute_anchor_hmac,
+        compute_bid_hash,
+    )
+
+    lot = live_lot(seeded, starting_bid_cents=10_000, min_increment_cents=2_000)
+    assert isinstance(run_bid(seeded, lot, BOB, 10_000), PlacedBid)
+    # Construct a genuine v1 fixture before adding a v2 bid.
+    row = bid_rows(seeded, lot)[0]
+    row["canonical_version"] = 1
+    legacy_hash = compute_bid_hash(
+        canonical_from_row(
+            SimpleNamespace(**row), audit_hmac_secret=integrity().audit_hmac_secret
+        )
+    )
+    anchor = compute_anchor_hmac(
+        AnchorState(v=1, lot_id=lot, bid_count=1, final_hash=legacy_hash),
+        audit_hmac_secret=integrity().audit_hmac_secret,
+    )
+    with seeded.begin() as session:
+        session.execute(
+            text(
+                "UPDATE bids SET canonical_version=1, current_hash=:hash "
+                "WHERE lot_id=:id"
+            ),
+            {"hash": legacy_hash, "id": lot},
+        )
+        session.execute(
+            text("UPDATE lots SET final_hash=:hash, anchor_hmac=:anchor WHERE id=:id"),
+            {"hash": legacy_hash, "anchor": anchor, "id": lot},
+        )
+    assert isinstance(run_bid(seeded, lot, ALICE, 12_000), PlacedBid)
+    assert [r["canonical_version"] for r in bid_rows(seeded, lot)] == [1, 2]
+    assert_authenticated(seeded, lot)
+    expire(seeded, lot)
+    first = run_settle(seeded, lot)
+    assert first.status == "settled_sold" and first.receipt is not None
+    second = run_settle(seeded, lot)
+    assert second.status == "already_settled" and second.receipt == first.receipt

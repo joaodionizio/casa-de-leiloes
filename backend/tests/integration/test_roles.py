@@ -15,6 +15,7 @@ from tests.auth_support import (
     cookie_name_of,
     forge_token,
     login,
+    replace_test_cookie,
     seed_demo_users,
     seeded_id,
 )
@@ -99,9 +100,12 @@ def break_session(client: TestClient, seeded: sessionmaker[Session], how: str) -
     name = cookie_name_of(client)
     if how == "tampered":
         token = client.cookies.get(name)
-        client.cookies.set(name, token[:-3] + ("abc" if token[-3:] != "abc" else "xyz"))
+        replace_test_cookie(
+            client, name, token[:-3] + ("abc" if token[-3:] != "abc" else "xyz")
+        )
     elif how == "expired":
-        client.cookies.set(
+        replace_test_cookie(
+            client,
             name,
             forge_token(
                 client, sub=seeded_id(BIDDER_EMAIL), issued_ago=timedelta(hours=9)
@@ -121,7 +125,7 @@ def break_session(client: TestClient, seeded: sessionmaker[Session], how: str) -
             )
             session.commit()
     elif how == "garbage":
-        client.cookies.set(name, "lixo")
+        replace_test_cookie(client, name, "lixo")
     else:
         raise AssertionError(how)
 
@@ -159,6 +163,6 @@ def test_role_routes_answer_401_to_any_invalid_session(
 def test_a_401_does_not_clear_the_cookie_and_logout_after_it_still_works(
     client: TestClient,
 ) -> None:
-    client.cookies.set(cookie_name_of(client), "lixo")
+    replace_test_cookie(client, cookie_name_of(client), "lixo")
     assert client.get(AUCTIONEER_ONLY).status_code == 401
     assert client.cookies.get(cookie_name_of(client)) == "lixo"

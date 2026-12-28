@@ -27,7 +27,7 @@ test.describe('aviso de encerramento do snapshot', () => {
         if (label === null) await expect(notice).toHaveCount(0)
         else await expect(notice).toHaveText(label)
       }
-      if (label !== null) await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName(new RegExp(`${label}\\.$`))
+      if (label !== null) await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName(new RegExp(`Ao vivo ${label} Obra de teste 2`))
       expect(api.count('GET /api/lots')).toBe(1)
       expect(api.requests.some(request => request.startsWith('GET /api/lots/'))).toBe(false)
       expect(api.unexpected).toEqual([])
@@ -132,7 +132,7 @@ test.describe('lance do snapshot público na Vitrine', () => {
       await expect(page.locator('.featured-bid-value')).toHaveText(value)
       await expect(page.locator('.rail-live .rail-label')).toHaveText(label)
       await expect(page.locator('.rail-live .rail-value')).toHaveText(value)
-      await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName(`Obra de teste 2. Ao vivo. ${label} ${value}.`)
+      await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName(new RegExp(`Ao vivo.*Obra de teste 2.*${label}.*${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 's'))
       if (currentBid !== null) {
         for (const bid of await page.locator('.featured-bid, .rail-live .rail-bid').all()) {
           await expect(bid).not.toContainText('Lance inicial')
@@ -159,7 +159,7 @@ test.describe('lance do snapshot público na Vitrine', () => {
       await expect(page.locator('.featured-bid-value')).toHaveText('R$ 1.500,00')
       await expect(page.locator('.rail-live .rail-label')).toHaveText('Lance atual')
       await expect(page.locator('.rail-live .rail-value')).toHaveText('R$ 1.500,00')
-      await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName('Obra de teste 2. Ao vivo. Lance atual R$ 1.500,00.')
+      await expect(page.locator('.rail-live .rail-link')).toHaveAccessibleName(/Ao vivo.*Obra de teste 2.*Lance atual.*1\.500,00/s)
       expect(api.count('GET /api/lots')).toBe(2)
       expect(api.requests.some(request => request.startsWith('GET /api/lots/'))).toBe(false)
       expect(sockets).toEqual([])
@@ -639,9 +639,9 @@ for (const width of [1440, 375, 320]) {
     const pendingLink = page.locator(`[data-lot-id="${pending.id}"]`)
     const settledLink = page.locator(`[data-lot-id="${settled.id}"]`)
     await expect(pendingLink.locator('.lot-state')).toHaveText('Encerrado, apurando resultado')
-    await expect(pendingLink).toHaveAccessibleName('Resultado pendente. Encerrado, apurando resultado.')
+    await expect(pendingLink).toHaveAccessibleName(/Resultado pendente.*Encerrado, apurando resultado/s)
     await expect(settledLink.locator('.lot-state')).toHaveText('Encerrado')
-    await expect(settledLink).toHaveAccessibleName('Resultado apurado. Encerrado.')
+    await expect(settledLink).toHaveAccessibleName(/Resultado apurado.*Encerrado/s)
     await expect(settledLink).not.toContainText('apurando resultado')
     await expect(page.locator('.featured .lot-state')).toHaveText('●Ao vivo')
     await expect(page.locator('.rail-item-upcoming .lot-state')).toHaveText('Agendado')

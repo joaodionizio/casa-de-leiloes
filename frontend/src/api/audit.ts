@@ -1,16 +1,18 @@
+import { apiFetch, readJson } from './http.ts'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const MAX_CENTS = Number.MAX_SAFE_INTEGER
 
-export interface AuditBid {
+interface AuditBid {
   sequence: number
   bidder_alias: string
   amount_cents: number
   placed_at: string
-  canonical_version: 1
+  canonical_version: 1 | 2
+  identity_commitment?: string | null
   previous_hash: string
   current_hash: string
 }
-export interface AuditSettlement {
+interface AuditSettlement {
   outcome: 'sold' | 'unsold'
   winner_alias: string | null
   final_amount_cents: number | null
@@ -60,9 +62,10 @@ export function isAudit(value: unknown, lotId: string): value is Audit {
   if (value.integrity !== 'verified' || !integer(value.bid_count) || value.bid_count !== value.bids.length || !hash(value.final_hash)) return false
   let previous = GENESIS
   for (const [index, bid] of value.bids.entries()) {
-    if (!object(bid) || !keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash') ||
+    if (!object(bid) || !(keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash') ||
+      keys(bid, 'sequence bidder_alias amount_cents placed_at canonical_version previous_hash current_hash identity_commitment')) ||
       bid.sequence !== index + 1 || !alias(bid.bidder_alias) || !integer(bid.amount_cents, 1) ||
-      !timestamp(bid.placed_at) || Date.parse(bid.placed_at) > Date.parse(value.as_of) || bid.canonical_version !== 1 ||
+      !timestamp(bid.placed_at) || Date.parse(bid.placed_at) > Date.parse(value.as_of) || !(bid.canonical_version === 1 ? bid.identity_commitment == null : bid.canonical_version === 2 && hash(bid.identity_commitment)) ||
       bid.previous_hash !== previous || !hash(bid.current_hash)) return false
     previous = bid.current_hash
   }
@@ -81,10 +84,10 @@ export function isAudit(value: unknown, lotId: string): value is Audit {
 
 export async function fetchAudit(lotId: string, signal: AbortSignal): Promise<AuditResult> {
   try {
-    const response = await fetch(`/api/lots/${encodeURIComponent(lotId)}/audit`, { credentials: 'same-origin', cache: 'no-store', signal })
+    const response = await apiFetch(`/api/lots/${encodeURIComponent(lotId)}/audit`, { cache: 'no-store', signal })
     if (response.status === 404) return { ok: false, failure: 'not_found' }
     if (response.status !== 200) return { ok: false, failure: 'server' }
-    const data: unknown = await response.json()
+    const data: unknown = await readJson(response)
     if (isAudit(data, lotId)) return { ok: true, data }
   } catch { /* Network, malformed JSON and abort are discarded by the caller. */ }
   return { ok: false, failure: 'server' }

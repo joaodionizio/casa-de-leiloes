@@ -88,6 +88,21 @@ function VitrineContent({ data, today, endedRestore, termRestore, phaseRestore }
 
   return (
     <>
+      {total === 0 && hasFilters ? (
+        <section className="featured-empty" aria-labelledby="filter-empty-title">
+          <h2 id="filter-empty-title">Nenhum lote encontrado com esses filtros.</h2>
+        </section>
+      ) : featured.kind === 'none' && !hasFilters ? (
+        <section className="featured-empty" aria-labelledby="featured-empty-title">
+          <h2 id="featured-empty-title">Nenhum lote em leilão agora</h2>
+          <p className="muted">
+            Novos lotes de obras em domínio público entram aqui assim que são
+            publicados.
+          </p>
+        </section>
+      ) : featured.kind !== 'none' ? (
+        <FeaturedLot lot={featured.lot} now={snapshotTime} onOpen={rememberLot} />
+      ) : null}
       <form className="vitrine-filters" role="search" aria-label="Buscar lotes" onSubmit={(event) => {
         event.preventDefault()
         setAnnouncement(resultText(total))
@@ -138,21 +153,6 @@ function VitrineContent({ data, today, endedRestore, termRestore, phaseRestore }
         <p role="status" aria-atomic="true" className="visually-hidden">{announcement}</p>
       </form>
 
-      {total === 0 && hasFilters ? (
-        <section className="featured-empty" aria-labelledby="filter-empty-title">
-          <h2 id="filter-empty-title">Nenhum lote encontrado com esses filtros.</h2>
-        </section>
-      ) : featured.kind === 'none' && !hasFilters ? (
-        <section className="featured-empty" aria-labelledby="featured-empty-title">
-          <h2 id="featured-empty-title">Nenhum lote em leilão agora</h2>
-          <p className="muted">
-            Novos lotes de obras em domínio público entram aqui assim que são
-            publicados.
-          </p>
-        </section>
-      ) : featured.kind !== 'none' ? (
-        <FeaturedLot lot={featured.lot} now={snapshotTime} onOpen={rememberLot} />
-      ) : null}
       {asOfLine !== null && <p className="as-of muted">{asOfLine}</p>}
 
       {(phase === 'all' || phase === 'live') && (total > 0 || !hasFilters) && <LotRail
@@ -249,9 +249,10 @@ function VitrinePage({ navState, navigated }: VitrineProps) {
 
   return (
     <div className="vitrine" ref={rootRef}>
-      <h1 className="visually-hidden" ref={headingRef} tabIndex={-1}>
-        Vitrine
-      </h1>
+      <div className="vitrine-intro">
+        <h1 ref={headingRef} tabIndex={-1}>Vitrine</h1>
+        <p>Explore obras em domínio público e acompanhe os leilões ao vivo.</p>
+      </div>
 
       {state.status === 'loading' && (
         <>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { CurrentUser } from './api/auth'
 import LoginForm from './LoginForm'
+import AuthIdentity from './AuthIdentity'
 import AppLink from './AppLink'
 import type { NavState } from './route'
 
@@ -23,9 +24,12 @@ function LoginPage({ focusHeading, initialError, registered, authState, onLogged
 
   return (
     <section aria-labelledby="login-title" className="login-section main-column">
+      <AuthIdentity />
+      <p className="auth-kicker">Acesso à conta</p>
       <h1 id="login-title" ref={headingRef} tabIndex={-1}>
         Entrar
       </h1>
+      <p className="auth-intro">Acesse sua conta para acompanhar seus lotes e operações.</p>
       {registered && <p className="registration-confirmation" role="status">Conta criada com sucesso. Entre para continuar.</p>}
       <LoginForm
         initialError={initialError}

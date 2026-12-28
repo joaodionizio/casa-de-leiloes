@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -15,6 +15,7 @@ from tests.auth_support import (
     build_client,
     cookie_name_of,
     forge_token,
+    replace_test_cookie,
     secret_of,
 )
 
@@ -70,14 +71,16 @@ def test_reference_password_check_never_raises_and_returns_nothing() -> None:
 # --- token emitido ---
 
 
-def test_issued_token_has_exactly_the_four_claims_and_8_hours(
+def test_issued_token_has_session_id_and_8_hours(
     client: TestClient,
 ) -> None:
     user_id = uuid.uuid4()
-    token = security.issue_token(user_id, "BIDDER", secret_of(client))
+    token = security.issue_token(
+        user_id, "BIDDER", secret_of(client), uuid.uuid4(), datetime.now(UTC)
+    )
 
     claims = jwt.decode(token, secret_of(client), algorithms=["HS256"])
-    assert sorted(claims) == ["exp", "iat", "role", "sub"]
+    assert sorted(claims) == ["exp", "iat", "jti", "role", "sub"]
     assert claims["sub"] == str(user_id)
     assert claims["role"] == "BIDDER"
     assert claims["exp"] - claims["iat"] == 28800 == security.SESSION_MAX_AGE_SECONDS
@@ -86,7 +89,9 @@ def test_issued_token_has_exactly_the_four_claims_and_8_hours(
 
 def test_decode_token_round_trip(client: TestClient) -> None:
     user_id = uuid.uuid4()
-    token = security.issue_token(user_id, "AUCTIONEER", secret_of(client))
+    token = security.issue_token(
+        user_id, "AUCTIONEER", secret_of(client), uuid.uuid4(), datetime.now(UTC)
+    )
     claims = security.decode_token(token, secret_of(client))
     assert claims["sub"] == str(user_id)
     assert claims["role"] == "AUCTIONEER"
@@ -99,6 +104,7 @@ INVALID_TOKENS = {
     "alg none": lambda c: forge_token(c, algorithm="none"),
     "HS384": lambda c: forge_token(c, algorithm="HS384"),
     "HS512": lambda c: forge_token(c, algorithm="HS512"),
+    "sem jti": lambda c: forge_token(c, omit=("jti",)),
     "sem exp": lambda c: forge_token(c, omit=("exp",)),
     "sem sub": lambda c: forge_token(c, omit=("sub",)),
     "sem role": lambda c: forge_token(c, omit=("role",)),
@@ -118,7 +124,7 @@ INVALID_TOKENS = {
 def test_invalid_tokens_are_401_without_touching_the_database(
     client: TestClient, case: str
 ) -> None:
-    client.cookies.set(cookie_name_of(client), INVALID_TOKENS[case](client))
+    replace_test_cookie(client, cookie_name_of(client), INVALID_TOKENS[case](client))
 
     response = client.get("/api/me")
 
@@ -130,7 +136,9 @@ def test_invalid_tokens_are_401_without_touching_the_database(
 
 
 def test_authorization_header_is_never_accepted(client: TestClient) -> None:
-    token = security.issue_token(uuid.uuid4(), "BIDDER", secret_of(client))
+    token = security.issue_token(
+        uuid.uuid4(), "BIDDER", secret_of(client), uuid.uuid4(), datetime.now(UTC)
+    )
     response = client.get("/api/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 401
 
@@ -143,7 +151,9 @@ def test_a_token_for_the_other_cookie_mode_is_not_read(
         "http://localhost:5173",
         session_dependency=no_database_session,
     )
-    http_client.cookies.set(
-        "__Host-auction_session", forge_token(http_client, sub=uuid.uuid4())
+    replace_test_cookie(
+        http_client,
+        "__Host-auction_session",
+        forge_token(http_client, sub=uuid.uuid4()),
     )
     assert http_client.get("/api/me").status_code == 401

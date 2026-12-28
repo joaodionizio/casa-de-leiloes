@@ -1,0 +1,108 @@
+name: Quality checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality, isolated stack and security
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UV_FROZEN: '1'
+      DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_dev
+      TEST_DATABASE_URL: postgresql://casa:casa_local_dev@127.0.0.1:5432/casa_de_leiloes_test
+      APP_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Install frozen dependencies
+        run: |
+          uv python install 3.13
+          uv sync --frozen --directory backend
+          npm ci --ignore-scripts --prefix frontend
+          npm ci --ignore-scripts --prefix tools/openapi
+      - name: Verify generated HTTP contracts
+        run: |
+          # Importing app.main constructs the app. Use ephemeral test-only keys.
+          for name in JWT_SECRET AUDIT_HMAC_SECRET PSEUDONYM_SECRET; do
+            printf -v "$name" '%s' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+            export "$name"
+          done
+          uv run --directory backend python ../scripts/openapi-contracts.py --check
+          uv run --directory backend python ../scripts/test-openapi-contracts.py
+      - name: Audit contract generator dependencies
+        run: npm audit --prefix tools/openapi --audit-level=high
+      - name: Validate shell scripts
+        run: |
+          bash -n verify.sh
+          bash -n scripts/backup-postgres.sh
+          bash -n scripts/rehearse-candidate-migrations.sh
+          bash -n scripts/smoke-docker-local.sh
+          sh -n backend/scripts/start.sh
+      - name: Audit npm dependencies
+        working-directory: frontend
+        run: |
+          npm audit --audit-level=high
+          npm audit --omit=dev --audit-level=high
+      - name: Audit Python dependencies
+        run: |
+          site_packages=$(backend/.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          uvx --python 3.13 --from pip-audit==2.10.1 pip-audit --path "$site_packages" --progress-spinner off
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Official gate including conventional Playwright and Docker build
+        env:
+          VERIFY_E2E: '1'
+        run: bash verify.sh
+      - name: Real-stack Playwright
+        working-directory: frontend
+        env:
+          E2E_REAL_BASE_URL: http://localhost:8765
+        run: npm run test:e2e -- real-stack --workers=1
+      - name: Smoke official image
+        run: bash scripts/smoke-docker-local.sh casa-de-leiloes:verify
+      - name: Rehearse published revision upgrade on isolated PostgreSQL
+        run: bash scripts/rehearse-candidate-migrations.sh casa-de-leiloes:verify
+      - name: Rehearse backup and recovery on isolated PostgreSQL
+        run: bash scripts/rehearse-recovery-local.sh casa-de-leiloes:verify
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+      - name: Check new high and critical image findings
+        run: |
+          docker build --target frontend -t atrio:ci-build-audit .
+          trivy image --image-src docker --scanners vuln --disable-telemetry --format json --output "$RUNNER_TEMP/runtime.json" casa-de-leiloes:verify
+          trivy image --image-src docker --scanners vuln --disable-telemetry --format json --output "$RUNNER_TEMP/build.json" atrio:ci-build-audit
+          python3 scripts/check-trivy-baseline.py "$RUNNER_TEMP/runtime.json" "$RUNNER_TEMP/build.json"
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-failures
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

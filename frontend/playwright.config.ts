@@ -8,8 +8,10 @@
 //   npx playwright install chromium
 
 import { defineConfig, devices } from '@playwright/test'
+import { realStackTarget } from './src/realStackTarget.ts'
 
 const PORT = 4173
+const realBase = realStackTarget(process.env.E2E_REAL_BASE_URL)
 
 export default defineConfig({
   testDir: './e2e',
@@ -25,10 +27,21 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+      url: `http://127.0.0.1:${PORT}`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    ...(realBase
+      ? [{
+          command: 'uv run --frozen python -m tests.real_stack_server',
+          cwd: '../backend',
+          url: `${realBase}/health`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+        }]
+      : []),
+  ],
 })

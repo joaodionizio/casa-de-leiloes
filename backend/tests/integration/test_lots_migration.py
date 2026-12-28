@@ -74,7 +74,7 @@ def test_lots_table_has_the_agreed_columns_types_and_nullability(
     inspector = inspect(db_engine)
     columns = {column["name"]: column for column in inspector.get_columns("lots")}
 
-    assert list(columns) == LOT_COLUMNS
+    assert list(columns) == [*LOT_COLUMNS, "anchor_key_id"]
     text_columns = [
         "title",
         "artist_display",
@@ -91,6 +91,7 @@ def test_lots_table_has_the_agreed_columns_types_and_nullability(
         "current_bid_cents",
         "current_leader_id",
         "anchor_hmac",
+        "anchor_key_id",
         "cancelled_at",  # Story 3.6: nulo = não cancelado
     }
     for name in LOT_COLUMNS:
@@ -109,7 +110,7 @@ def test_real_postgresql_column_types(db_engine: Engine) -> None:
         ).all()
     types = {name: (data_type, length) for name, data_type, length in rows}
 
-    assert sorted(types) == sorted(LOT_COLUMNS)
+    assert sorted(types) == sorted([*LOT_COLUMNS, "anchor_key_id"])
     for name in (
         "title",
         "artist_display",
@@ -148,6 +149,7 @@ def test_defaults_names_and_foreign_key(db_engine: Engine) -> None:
     assert inspector.get_pk_constraint("lots")["name"] == "pk_lots"
     assert sorted(c["name"] for c in inspector.get_check_constraints("lots")) == [
         "ck_lots_anchor_hmac_format",
+        "ck_lots_anchor_key_id_format",
         "ck_lots_bid_count_matches_current_bid",
         "ck_lots_bid_count_non_negative",
         "ck_lots_current_bid_at_least_starting",
@@ -162,7 +164,8 @@ def test_defaults_names_and_foreign_key(db_engine: Engine) -> None:
         "ck_lots_starting_bid_range",
     ]
     assert [index["name"] for index in inspector.get_indexes("lots")] == [
-        "ix_lots_auctioneer_id"
+        "ix_lots_auctioneer_id",
+        "ix_lots_pending_end",
     ]
     # Story 3.4: o líder atual é a segunda FK para `users`.
     foreign_keys = {fk["name"]: fk for fk in inspector.get_foreign_keys("lots")}
@@ -303,7 +306,9 @@ def test_is_demo_defaults_to_false(db_engine: Engine, owner: uuid.UUID) -> None:
 
 
 @pytest.fixture
-def back_at_head(test_database_url: str, db_engine: Engine) -> Iterator[None]:
+def back_at_head(
+    test_database_url: str, db_engine: Engine, clean_users: None
+) -> Iterator[None]:
     yield
     command.upgrade(alembic_config(test_database_url), "head")
     db_engine.dispose()
