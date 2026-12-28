@@ -3,10 +3,28 @@
 import argparse
 import json
 import secrets
-import statistics
 import subprocess
 import time
-import urllib.request
+
+MEASURE = """
+import json, statistics, sys, time, urllib.request
+count = int(sys.argv[1])
+timings = {}
+for path in ("/health", "/api/lots"):
+    samples = []
+    for iteration in range(count + 10):
+        begin = time.perf_counter()
+        with urllib.request.urlopen("http://127.0.0.1:8000" + path, timeout=5) as response:
+            response.read()
+            assert response.status == 200
+        if iteration >= 10:
+            samples.append((time.perf_counter() - begin) * 1000)
+    timings[path] = {
+        "median_ms": round(statistics.median(samples), 3),
+        "p95_ms": round(sorted(samples)[int((len(samples) - 1) * .95)], 3),
+    }
+print(json.dumps(timings))
+"""
 
 
 def docker(*args: str) -> str:
@@ -40,43 +58,30 @@ def main() -> None:
                 time.sleep(1)
         else:
             raise RuntimeError("PostgreSQL did not become ready")
-        for index, image in enumerate(args.images):
+        for image in args.images:
             size = int(docker("image", "inspect", image, "--format", "{{.Size}}"))
             start = time.monotonic()
             docker(
                 "run", "-d", "--pull=never", "--name", app, "--network", network,
-                "-p", "127.0.0.1::8000", "-e",
+                "-e",
                 "DATABASE_URL=postgresql://casa:casa_local_dev@postgres:5432/casa_de_leiloes_test",
                 "-e", "APP_ORIGIN=http://localhost:18765", "-e", "ENABLE_DEMO_SEED=1",
                 "-e", f"JWT_SECRET={jwt}", "-e", f"AUDIT_HMAC_SECRET={audit}",
                 "-e", f"PSEUDONYM_SECRET={pseudonym}", image,
             )
-            port = docker("port", app, "8000/tcp").rsplit(":", 1)[1]
-            base = f"http://127.0.0.1:{port}"
             for _ in range(120):
-                try:
-                    with urllib.request.urlopen(base + "/health", timeout=2) as response:
-                        assert response.status == 200
+                ready = subprocess.run(
+                    ["docker", "exec", app, "python", "-c",
+                     "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"],
+                    capture_output=True,
+                )
+                if ready.returncode == 0:
                     break
-                except OSError:
-                    time.sleep(0.5)
+                time.sleep(0.5)
             else:
                 raise RuntimeError("Application did not become ready")
             startup = time.monotonic() - start
-            timings = {}
-            for path in ("/health", "/api/lots"):
-                samples = []
-                for iteration in range(args.requests + 10):
-                    begin = time.perf_counter()
-                    with urllib.request.urlopen(base + path, timeout=5) as response:
-                        response.read()
-                        assert response.status == 200
-                    if iteration >= 10:
-                        samples.append((time.perf_counter() - begin) * 1000)
-                timings[path] = {
-                    "median_ms": round(statistics.median(samples), 3),
-                    "p95_ms": round(sorted(samples)[int((len(samples) - 1) * .95)], 3),
-                }
+            timings = json.loads(docker("exec", app, "python", "-c", MEASURE, str(args.requests)))
             results.append({
                 "image": image, "size_bytes": size, "startup_seconds": round(startup, 3),
                 "requests_per_path": args.requests, "timings": timings,

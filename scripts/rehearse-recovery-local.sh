@@ -29,8 +29,8 @@ done
 secret() { python3 -c 'import secrets; print(secrets.token_urlsafe(48))'; }
 audit="$(secret)"
 run_app() {
-  docker run --rm --pull=never --network "$network" \
-    -e "DATABASE_URL=postgresql://casa:casa_local_dev@postgres:5432/$1" \
+  docker run --rm --pull=never --network "container:$container" \
+    -e "DATABASE_URL=postgresql://casa:casa_local_dev@127.0.0.1:5432/$1" \
     -e APP_ORIGIN=http://localhost:18765 -e ENABLE_DEMO_SEED=1 \
     -e "JWT_SECRET=$(secret)" -e "AUDIT_HMAC_SECRET=$audit" \
     -e "PSEUDONYM_SECRET=$(secret)" --entrypoint /bin/sh "$image" -c "$2"
@@ -45,6 +45,7 @@ before="$(docker exec "$container" psql -U casa -d casa_de_leiloes_test -Atc "$q
 after="$(docker exec "$container" psql -U casa -d atrio_restore -Atc "$query")"
 [[ "$before" == "$after" ]] || { echo "Restore mismatch"; exit 1; }
 echo "Restored revision and row counts: $after"
+run_app atrio_restore 'ATRIO_DIAGNOSTIC_DATABASE_URL=postgresql://casa:casa_local_dev@127.0.0.1:5432/atrio_restore python -m app.financial_audit --verify-crypto'
 run_app atrio_restore 'alembic downgrade 0010 && alembic upgrade head'
 revision="$(docker exec "$container" psql -U casa -d atrio_restore -Atc 'SELECT version_num FROM alembic_version')"
 [[ "$revision" == 0011 ]] || { echo "Migration recovery mismatch"; exit 1; }
