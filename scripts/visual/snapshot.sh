@@ -8,4 +8,4 @@ trap 'rm -rf "$snapshot"' EXIT
 git -C "$root" archive "$commit" | tar -x -C "$snapshot"
 ln -s "$root/frontend/node_modules" "$snapshot/frontend/node_modules"
 (cd "$snapshot/frontend" && npm run build)
-ATRIO_VISUAL_COMMIT="$commit" ATRIO_VISUAL_SNAPSHOT="$snapshot" ATRIO_VISUAL_OUTPUT="$output" node "$root/scripts/visual/capture.mjs"
+ATRIO_VISUAL_COMMIT="$commit" ATRIO_VISUAL_SNAPSHOT="$snapshot" ATRIO_VISUAL_OUTPUT="$output" node "$root/scripts/visual/capture-snapshot.mjs"

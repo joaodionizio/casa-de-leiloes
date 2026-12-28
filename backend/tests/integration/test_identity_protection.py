@@ -19,6 +19,7 @@ from tests.auth_support import (
     cookie_name_of,
     json_headers,
     login,
+    replace_test_cookie,
     secret_of,
     seed_demo_users,
 )
@@ -44,7 +45,7 @@ def test_logout_revokes_only_presented_session_across_app_restarts(monkeypatch, 
         == 204
     )
     restarted = build_client(monkeypatch, HTTPS_ORIGIN, session_factory=seeded)
-    restarted.cookies.set(name, copied)
+    replace_test_cookie(restarted, name, copied)
     assert restarted.get("/api/me").status_code == 401
     assert second.get("/api/me").status_code == 200
     with seeded() as session:
@@ -69,7 +70,9 @@ def test_database_expiry_and_legacy_tokens_are_rejected(monkeypatch, seeded):
     assert client.get("/api/me").status_code == 401
     claims.pop("jti")
     client.cookies.clear()
-    client.cookies.set(name, jwt.encode(claims, secret_of(client), algorithm="HS256"))
+    replace_test_cookie(
+        client, name, jwt.encode(claims, secret_of(client), algorithm="HS256")
+    )
     assert client.get("/api/me").status_code == 401
     assert login(client, HTTPS_ORIGIN, BIDDER_EMAIL).status_code == 200
     with seeded() as session:

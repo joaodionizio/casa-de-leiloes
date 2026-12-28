@@ -110,3 +110,11 @@ def seed_demo_users(session_factory: sessionmaker[Session]) -> None:
 
 def seeded_id(email: str) -> uuid.UUID:
     return next(seed.id for seed in SEED_USERS if seed.email == email)
+
+
+def replace_test_cookie(
+    client: TestClient, name: str, value: str, **kwargs: Any
+) -> None:
+    """Replace all matching cookies before injecting a test value."""
+    client.cookies.delete(name)
+    client.cookies.set(name, value, **kwargs)

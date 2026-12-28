@@ -22,6 +22,7 @@ from tests.auth_support import (
     forge_token,
     json_headers,
     login,
+    replace_test_cookie,
     seeded_id,
 )
 from tests.lot_support import statement_recorder
@@ -145,15 +146,18 @@ def test_anonymous_tampered_and_expired_sessions_get_401(
     error_of(anonymous.get(READ), 401, "unauthorized")
 
     tampered = client_for(monkeypatch, seeded)
-    tampered.cookies.set(
-        cookie_name_of(tampered), "x" + tampered.cookies[cookie_name_of(tampered)]
+    replace_test_cookie(
+        tampered,
+        cookie_name_of(tampered),
+        "x" + tampered.cookies[cookie_name_of(tampered)],
     )
     response = tampered.get(READ)
     error_of(response, 401, "unauthorized")
     assert response.headers["cache-control"] == "no-store"
 
     expired = client_for(monkeypatch, seeded, None)
-    expired.cookies.set(
+    replace_test_cookie(
+        expired,
         cookie_name_of(expired),
         forge_token(
             expired,

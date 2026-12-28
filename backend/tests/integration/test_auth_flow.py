@@ -22,6 +22,7 @@ from tests.auth_support import (
     forge_token,
     json_headers,
     login,
+    replace_test_cookie,
     secret_of,
     seed_demo_users,
     seeded_id,
@@ -274,8 +275,10 @@ def test_me_with_a_tampered_cookie_is_401(
     login(client, HTTPS_ORIGIN, BIDDER_EMAIL)
     name = cookie_name_of(client)
     token = client.cookies.get(name)
-    client.cookies.set(
-        name, token[:-3] + ("abc" if not token.endswith("abc") else "xyz")
+    # Replace the existing cookie, avoiding duplicate domains in the client jar.
+    client.cookies.clear()
+    replace_test_cookie(
+        client, name, token[:-3] + ("abc" if not token.endswith("abc") else "xyz")
     )
 
     assert client.get("/api/me").status_code == 401
@@ -285,7 +288,8 @@ def test_me_with_an_expired_forged_token_is_401(
     monkeypatch: pytest.MonkeyPatch, seeded: sessionmaker[Session]
 ) -> None:
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
-    client.cookies.set(
+    replace_test_cookie(
+        client,
         cookie_name_of(client),
         forge_token(
             client,
@@ -303,8 +307,8 @@ def test_signed_token_without_a_persisted_session_is_rejected(
     login(client, HTTPS_ORIGIN, BIDDER_EMAIL)
     assert client.get("/api/me").status_code == 200
     client.cookies.clear()
-    client.cookies.set(
-        cookie_name_of(client), forge_token(client, sub=seeded_id(BIDDER_EMAIL))
+    replace_test_cookie(
+        client, cookie_name_of(client), forge_token(client, sub=seeded_id(BIDDER_EMAIL))
     )
     assert client.get("/api/me").status_code == 401
 
@@ -344,11 +348,11 @@ def test_cookie_of_the_other_mode_is_not_accepted(
     token = https_client.cookies.get("__Host-auction_session")
 
     http_client = make_client(monkeypatch, seeded, HTTP_ORIGIN)
-    http_client.cookies.set("__Host-auction_session", token)
+    replace_test_cookie(http_client, "__Host-auction_session", token)
     assert http_client.get("/api/me").status_code == 401
 
     other_https = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
-    other_https.cookies.set("auction_session", token)
+    replace_test_cookie(other_https, "auction_session", token)
     assert other_https.get("/api/me").status_code == 401
 
 
@@ -390,7 +394,7 @@ def test_logout_without_session_or_with_an_invalid_cookie_is_still_204(
     client = make_client(monkeypatch, seeded, HTTPS_ORIGIN)
 
     without_cookie = client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
-    client.cookies.set(cookie_name_of(client), "lixo")
+    replace_test_cookie(client, cookie_name_of(client), "lixo")
     with_garbage = client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
 
     for response in (without_cookie, with_garbage):
@@ -410,7 +414,7 @@ def test_a_token_copied_before_logout_is_revoked(
     client.post("/api/auth/logout", headers=json_headers(HTTPS_ORIGIN))
     assert client.get("/api/me").status_code == 401
 
-    client.cookies.set(name, copied)
+    replace_test_cookie(client, name, copied)
     assert client.get("/api/me").status_code == 401
 
 

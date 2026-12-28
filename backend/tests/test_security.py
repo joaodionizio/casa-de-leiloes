@@ -15,6 +15,7 @@ from tests.auth_support import (
     build_client,
     cookie_name_of,
     forge_token,
+    replace_test_cookie,
     secret_of,
 )
 
@@ -123,7 +124,7 @@ INVALID_TOKENS = {
 def test_invalid_tokens_are_401_without_touching_the_database(
     client: TestClient, case: str
 ) -> None:
-    client.cookies.set(cookie_name_of(client), INVALID_TOKENS[case](client))
+    replace_test_cookie(client, cookie_name_of(client), INVALID_TOKENS[case](client))
 
     response = client.get("/api/me")
 
@@ -150,7 +151,9 @@ def test_a_token_for_the_other_cookie_mode_is_not_read(
         "http://localhost:5173",
         session_dependency=no_database_session,
     )
-    http_client.cookies.set(
-        "__Host-auction_session", forge_token(http_client, sub=uuid.uuid4())
+    replace_test_cookie(
+        http_client,
+        "__Host-auction_session",
+        forge_token(http_client, sub=uuid.uuid4()),
     )
     assert http_client.get("/api/me").status_code == 401

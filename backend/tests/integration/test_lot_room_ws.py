@@ -25,6 +25,7 @@ from tests.auth_support import (
     cookie_name_of,
     json_headers,
     login,
+    replace_test_cookie,
     seeded_id,
 )
 from tests.bid_support import bid_rows, db_snapshot, live_lot, lot_state, run_bid
@@ -106,7 +107,7 @@ def test_public_real_snapshot_is_one_pure_query_and_closes_session(
     )
     install(client.app, failing)
     if email == "invalid-cookie":
-        client.cookies.set(cookie_name_of(client), "invalid")
+        replace_test_cookie(client, cookie_name_of(client), "invalid")
     elif email:
         assert login(client, HTTPS_ORIGIN, email).status_code == 200
     before = db_snapshot(factory)

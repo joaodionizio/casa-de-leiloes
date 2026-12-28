@@ -25,6 +25,7 @@ from tests.auth_support import (
     cookie_name_of,
     json_headers,
     login,
+    replace_test_cookie,
     seeded_id,
 )
 from tests.bid_support import (
@@ -311,7 +312,7 @@ def test_the_public_room_is_equal_for_every_caller_and_never_reads_users(
         client_for(monkeypatch, seeded, AUCTIONEER_EMAIL),
     ]
     invalid = client_for(monkeypatch, seeded, None)
-    invalid.cookies.set(cookie_name_of(invalid), "not-a-token")
+    replace_test_cookie(invalid, cookie_name_of(invalid), "not-a-token")
 
     bodies = []
     for caller in (*callers, invalid):

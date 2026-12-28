@@ -64,7 +64,7 @@ def main():
     items = list(entries.values())
     if len(items) != 60 or any(len(e["captures"]) != 3 for e in items):
         raise ValueError("Incomplete comparison")
-    manifest = {"sources": sources, "captureScriptSha256": digest(ROOT / "scripts/visual/capture.mjs"),
+    manifest = {"sources": sources, "captureScriptSha256": digest(ROOT / "scripts/visual/capture-snapshot.mjs"),
                 "fixtureSha256": digest(ROOT / "frontend/e2e/support/mockApi.ts"), "entries": items}
     (out / "manifesto.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
     template = (ROOT / "scripts/visual/gallery-phase8.html").read_text()
