@@ -8,7 +8,7 @@
 .account-role { color: var(--color-muted); font-size: .875rem; }
 .account .button { flex: none; }
 
-@media (min-width: 90rem) {
+@media (min-width: 100rem) {
   .page-container { max-width: 90rem; }
   .featured-info { padding-inline: clamp(2rem, 3.5vw, 4rem); }
   .wallet, .my-wins, .catalog, .my-lots { max-width: 80rem; margin-inline: auto; }
