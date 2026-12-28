@@ -1,0 +1,531 @@
+[
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-127109",
+    "package": "promzard",
+    "source_package": "promzard",
+    "installed": "3.0.1",
+    "severity": "HIGH",
+    "trivy_status": "affected",
+    "trivy_fixed": null,
+    "title": "promzard context property names allow JavaScript code injection",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-127109",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-fc4x-77cm-c82f",
+          "range": "<= 4.0.0",
+          "first_patched": null
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140118",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140118",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-343g-5v7x-x325",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140119",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140119",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140229",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Denial of Service via unbounded memory allocation during archive decompression",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140229",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-9239-v992-p74f",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140230",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Denial of Service via deeply nested symbolic link path",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140230",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-xm6h-2993-3ch9",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140231",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140231",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140234",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Denial of Service via improper NUL byte handling in archive names",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140234",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140235",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.0 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140235",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+          "range": ">= 7.5.0, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140236",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140236",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140238",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140238",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140239",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Arbitrary file read or write via improper PAX header linkpath validation",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140239",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140240",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.2",
+    "title": "tar: node-tar: Denial of Service via crafted archive path handling",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140240",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+          "range": "< 8.0.2",
+          "first_patched": "8.0.2"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140241",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140241",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-72fp-85cc-g945",
+          "range": ">= 7.5.22, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140242",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "7.5.24",
+    "title": "tar: node-tar: Denial of Service via non-finite PAX header size",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140242",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-ph3c-p786-j4rp",
+          "range": ">= 7.0.0, < 7.5.24",
+          "first_patched": "7.5.24"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140244",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Information disclosure via improper symbolic link path resolution",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140244",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140245",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.5 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140245",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+          "range": ">= 7.5.5, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140246",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140246",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140247",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. Prior to 8 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140247",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+          "range": "< 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140248",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140248",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+          "range": ">= 7.5.22, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140249",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.5 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140249",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+          "range": ">= 7.5.5, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140250",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "tar: node-tar: Unauthorized file access via improper chained symlink validation",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140250",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+          "range": ">= 7.5.5, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140251",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140251",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+          "range": ">= 7.5.22, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  },
+  {
+    "scope": "build",
+    "target": "Node.js",
+    "id": "CVE-2026-140252",
+    "package": "tar",
+    "source_package": "tar",
+    "installed": "7.5.22",
+    "severity": "HIGH",
+    "trivy_status": "fixed",
+    "trivy_fixed": "8.0.0",
+    "title": "node-tar is a tar archive manipulation library for Node.js. From 7.5.2 ...",
+    "official": {
+      "url": "https://www.cve.org/CVERecord?id=CVE-2026-140252",
+      "github_matches": [
+        {
+          "url": "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+          "range": ">= 7.5.22, < 8.0.0",
+          "first_patched": "8.0.0"
+        }
+      ],
+      "lookup_errors": []
+    }
+  }
+]

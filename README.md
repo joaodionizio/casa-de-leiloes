@@ -378,3 +378,7 @@ gerador. A geração instancia a aplicação sem iniciar o lifespan ou conectar 
 PostgreSQL. O gerador openapi-typescript 7.13.0 usa TypeScript 5.9.3 em
 `tools/openapi` por causa do peer declarado. O frontend permanece em
 TypeScript 6. O processo cobre HTTP e não descreve mensagens WebSocket.
+
+## ÁTRIO 2.0: candidata local
+
+O [relatório da Fase 9](docs/atrio-2.0-rc/relatorio.md) reúne os resultados de segurança e validação. O [roteiro operacional](docs/atrio-2.0-rc/operacao.md) descreve instalação, recuperação e critérios de publicação. Os SBOMs e o registro de achados estão na mesma pasta do relatório.

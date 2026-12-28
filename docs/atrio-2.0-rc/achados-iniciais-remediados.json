@@ -1,0 +1,68 @@
+[
+  {
+    "scope": "runtime",
+    "id": "CVE-2026-114613",
+    "package": "msgpack",
+    "installed": "1.1.2",
+    "severity": "HIGH",
+    "trivy_fixed": "1.2.3",
+    "title": "msgpack: msgpack: Denial of Service via memory leak during map deserialization",
+    "official_url": "https://access.redhat.com/security/cve/CVE-2026-114613",
+    "disposition": "Retirado do sistema de arquivos final com pip/ensurepip."
+  },
+  {
+    "scope": "runtime",
+    "id": "GHSA-6v7p-g79w-8964",
+    "package": "msgpack",
+    "installed": "1.1.2",
+    "severity": "HIGH",
+    "trivy_fixed": "1.2.1",
+    "title": "MessagePack for Python: Out-of-bounds read / crash on Unpacker reuse after a caught error",
+    "official_url": "https://github.com/advisories/GHSA-6v7p-g79w-8964",
+    "disposition": "Retirado do sistema de arquivos final com pip/ensurepip."
+  },
+  {
+    "scope": "runtime",
+    "id": "CVE-2025-47273",
+    "package": "setuptools",
+    "installed": "70.3.0",
+    "severity": "HIGH",
+    "trivy_fixed": "78.1.1",
+    "title": "setuptools: Path Traversal Vulnerability in setuptools PackageIndex",
+    "official_url": "https://access.redhat.com/security/cve/CVE-2025-47273",
+    "disposition": "Retirado do sistema de arquivos final com pip/ensurepip."
+  },
+  {
+    "scope": "runtime",
+    "id": "CVE-2026-97687",
+    "package": "urllib3",
+    "installed": "2.7.0",
+    "severity": "HIGH",
+    "trivy_fixed": "2.8.0",
+    "title": "urllib3: urllib3: Traffic interception via HTTPS proxy TLS configuration override",
+    "official_url": "https://access.redhat.com/security/cve/CVE-2026-97687",
+    "disposition": "Retirado do sistema de arquivos final com pip/ensurepip."
+  },
+  {
+    "scope": "runtime",
+    "id": "CVE-2026-97689",
+    "package": "urllib3",
+    "installed": "2.7.0",
+    "severity": "HIGH",
+    "trivy_fixed": "2.8.0",
+    "title": "urllib3: urllib3: Denial of Service via unbounded memory allocation in chunk parser",
+    "official_url": "https://access.redhat.com/security/cve/CVE-2026-97689",
+    "disposition": "Retirado do sistema de arquivos final com pip/ensurepip."
+  },
+  {
+    "scope": "build",
+    "id": "CVE-2023-45853",
+    "package": "zlib1g",
+    "installed": "1:1.2.13.dfsg-1+deb12u1",
+    "severity": "CRITICAL",
+    "trivy_fixed": null,
+    "title": "zlib: integer overflow and resultant heap-based buffer overflow in zipOpenNewFileInZip4_6",
+    "official_url": "https://security-tracker.debian.org/tracker/CVE-2023-45853",
+    "disposition": "Base anterior substituída; MiniZip não é usado pela aplicação."
+  }
+]
